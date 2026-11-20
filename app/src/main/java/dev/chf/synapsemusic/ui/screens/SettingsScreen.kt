@@ -3,8 +3,11 @@ package dev.chf.synapsemusic.ui.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +26,7 @@ import dev.chf.synapsemusic.model.MusicFolder
 import dev.chf.synapsemusic.ui.components.FolderItemRow
 import dev.chf.synapsemusic.ui.theme.SynapsePrimary
 import dev.chf.synapsemusic.ui.theme.SynapseSurfaceVariant
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -32,6 +36,15 @@ fun SettingsScreen(
     onRemoveFolder: (MusicFolder) -> Unit = {},
     onToggleFilterByFolder: (Boolean) -> Unit = {},
     onRescanLibrary: () -> Unit = {},
+    equalizerEnabled: Boolean = true,
+    equalizerBands: List<Float> = listOf(0f, 0f, 0f, 0f, 0f),
+    equalizerLabels: List<String> = listOf("60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz"),
+    equalizerPresets: List<String> = emptyList(),
+    selectedPresetIndex: Int = -1,
+    onEqualizerToggle: (Boolean) -> Unit = {},
+    onEqualizerBandChange: (Int, Float) -> Unit = { _, _ -> },
+    onEqualizerPresetSelect: (Int) -> Unit = {},
+    onEqualizerReset: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var bitPerfectEnabled by remember { mutableStateOf(true) }
@@ -199,7 +212,140 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // ==========================================
-        // 3. Über die App
+        // 3. Equalizer & Klangregelung
+        // ==========================================
+        Text(
+            text = "EQUALIZER & KLANGREGELUNG",
+            color = SynapsePrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
+        SettingToggleItem(
+            icon = Icons.Default.Equalizer,
+            title = "Equalizer aktivieren",
+            subtitle = if (equalizerEnabled) "Hardware DSP Klangregelung aktiv" else "Deaktiviert – unveränderter Klang",
+            checked = equalizerEnabled,
+            onCheckedChange = onEqualizerToggle
+        )
+
+        AnimatedVisibility(visible = equalizerEnabled) {
+            Column(modifier = Modifier.padding(top = 8.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = SynapseSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Presets",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
+
+                            TextButton(
+                                onClick = onEqualizerReset,
+                                colors = ButtonDefaults.textButtonColors(contentColor = SynapsePrimary)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Tune,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Zurücksetzen", fontSize = 12.sp)
+                            }
+                        }
+
+                        if (equalizerPresets.isNotEmpty()) {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            ) {
+                                itemsIndexed(equalizerPresets) { index, presetName ->
+                                    FilterChip(
+                                        selected = selectedPresetIndex == index,
+                                        onClick = { onEqualizerPresetSelect(index) },
+                                        label = { Text(presetName, fontSize = 12.sp) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = SynapsePrimary,
+                                            selectedLabelColor = Color.Black,
+                                            containerColor = Color(0xFF2C2C3C),
+                                            labelColor = Color.White
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = "Frequenzbänder (dB)",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+
+                        equalizerBands.forEachIndexed { bandIndex, gainDb ->
+                            val label = equalizerLabels.getOrElse(bandIndex) { "Band ${bandIndex + 1}" }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 13.sp,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.width(70.dp)
+                                )
+
+                                Slider(
+                                    value = gainDb,
+                                    onValueChange = { newGain ->
+                                        onEqualizerBandChange(bandIndex, newGain)
+                                    },
+                                    valueRange = -15f..15f,
+                                    steps = 60,
+                                    modifier = Modifier.weight(1f),
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = SynapsePrimary,
+                                        activeTrackColor = SynapsePrimary,
+                                        inactiveTrackColor = Color(0xFF3C3C4C)
+                                    )
+                                )
+
+                                Text(
+                                    text = String.format(Locale.US, "%+.1f dB", gainDb),
+                                    fontSize = 12.sp,
+                                    color = if (gainDb != 0f) SynapsePrimary else Color.Gray,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .width(60.dp)
+                                        .padding(start = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ==========================================
+        // 4. Über die App
         // ==========================================
         Text(
             text = "ÜBER DIE APP",
@@ -223,7 +369,7 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Version 1.0.0 (Open Source)",
+                    text = "Version 1.0.1 (Open Source)",
                     fontSize = 13.sp,
                     color = Color.Gray
                 )
@@ -243,7 +389,7 @@ fun SettingsScreen(
                             color = Color.White
                         )
                         Text(
-                            text = "CHFDev",
+                            text = "CHFDev (Christian Franke)",
                             fontSize = 13.sp,
                             color = SynapsePrimary,
                             fontWeight = FontWeight.SemiBold

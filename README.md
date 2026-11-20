@@ -5,9 +5,9 @@
 [![Language](https://img.shields.io/badge/Kotlin-2.0+-purple.svg)](https://kotlinlang.org)
 [![UI](https://img.shields.io/badge/Jetpack_Compose-Material_3-orange.svg)](https://developer.android.com/jetpack/compose)
 [![Audio Engine](https://img.shields.io/badge/Media3-ExoPlayer_Hi--Res-gold.svg)](https://developer.android.com/media/media3)
-[![Developer](https://img.shields.io/badge/Developer-CHFDev-blueviolet.svg)](#entwickler)
+[![Developer](https://img.shields.io/badge/Developer-CHFDev_(Christian_Franke)-blueviolet.svg)](#entwickler)
 
-**Synapse Music** ist ein moderner, offline-fähiger Open-Source Hi-Res Musikplayer für Android, entwickelt von **CHFDev**. Er wurde speziell für Audiophile und Musikliebhaber entwickelt, die kompromisslose Audioqualität, ein modernes Material 3 Design und maximale Privatsphäre schätzen.
+**Synapse Music** ist ein moderner, offline-fähiger Open-Source Hi-Res Musikplayer für Android, entwickelt von **CHFDev (Christian Franke)**. Er wurde speziell für Audiophile und Musikliebhaber entwickelt, die kompromisslose Audioqualität, ein modernes Material 3 Design und maximale Privatsphäre schätzen.
 
 ---
 
@@ -118,6 +118,6 @@ SynapseMusic/
 
 ## 📜 Lizenz & Entwickler
 
-* **Entwickler:** **CHFDev**
+* **Entwickler:** **CHFDev (Christian Franke)**
 * **Lizenz:** Veröffentlicht unter der [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
 * Open Source – Frei zur Nutzung, Anpassung und Weiterentwicklung.

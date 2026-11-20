@@ -69,7 +69,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Synapse Music • CHFDev"
+            android:text="Synapse Music • CHFDev (Christian Franke)"
             android:textColor="#9CA3AF"
             android:textSize="12sp" />
     </LinearLayout>

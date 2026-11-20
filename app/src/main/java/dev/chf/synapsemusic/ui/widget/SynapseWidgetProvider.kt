@@ -41,7 +41,7 @@ class SynapseWidgetProvider : AppWidgetProvider() {
             }
             ACTION_UPDATE_STATE -> {
                 val title = intent.getStringExtra(EXTRA_TITLE) ?: "Keine Wiedergabe"
-                val artist = intent.getStringExtra(EXTRA_ARTIST) ?: "Synapse Music • CHFDev"
+                val artist = intent.getStringExtra(EXTRA_ARTIST) ?: "Synapse Music • CHFDev (Christian Franke)"
                 val isPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, false)
                 val isHiRes = intent.getBooleanExtra(EXTRA_IS_HIRES, false)
                 val artUriString = intent.getStringExtra(EXTRA_ART_URI)

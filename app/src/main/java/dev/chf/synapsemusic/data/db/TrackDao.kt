@@ -28,20 +28,20 @@ interface TrackDao {
     fun getAllGenres(): Flow<List<String>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTracks(tracks: List<TrackEntity>)
+    fun insertTracks(tracks: List<TrackEntity>)
 
     @Query("UPDATE tracks SET isFavorite = :isFavorite WHERE id = :trackId")
-    suspend fun setFavorite(trackId: Long, isFavorite: Boolean)
+    fun setFavorite(trackId: Long, isFavorite: Boolean)
 
     @Query("UPDATE tracks SET playCount = playCount + 1 WHERE id = :trackId")
-    suspend fun incrementPlayCount(trackId: Long)
+    fun incrementPlayCount(trackId: Long)
 
     @Query("DELETE FROM tracks WHERE id NOT IN (:currentIds)")
-    suspend fun deleteOldTracks(currentIds: List<Long>)
+    fun deleteOldTracks(currentIds: List<Long>)
 
     @Query("DELETE FROM tracks")
-    suspend fun deleteAllTracks()
+    fun deleteAllTracks()
 
     @Query("SELECT COUNT(*) FROM tracks")
-    suspend fun getTrackCount(): Int
+    fun getTrackCount(): Int
 }

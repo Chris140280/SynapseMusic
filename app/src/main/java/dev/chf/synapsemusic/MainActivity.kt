@@ -9,16 +9,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
-import dev.chf.synapsemusic.data.repository.LibraryScanState
 import dev.chf.synapsemusic.model.AudioRoute
 import dev.chf.synapsemusic.model.AudioRouteType
 import dev.chf.synapsemusic.model.Track
@@ -27,6 +28,7 @@ import dev.chf.synapsemusic.network.ServerState
 import dev.chf.synapsemusic.player.AudioOutputManager
 import dev.chf.synapsemusic.player.PlaybackService
 import dev.chf.synapsemusic.ui.screens.HomeScreen
+import dev.chf.synapsemusic.ui.screens.SettingsViewModel
 import dev.chf.synapsemusic.ui.theme.SynapseMusicTheme
 import dev.chf.synapsemusic.ui.widget.SynapseWidgetProvider
 import kotlinx.coroutines.Job
@@ -42,6 +44,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var audioOutputManager: AudioOutputManager
     private lateinit var transferServer: LocalMusicTransferServer
+
+    private val settingsViewModel: SettingsViewModel by viewModels()
 
     private val tracks = MutableStateFlow<List<Track>>(emptyList())
     private val currentTrack = MutableStateFlow<Track?>(null)
@@ -66,7 +70,6 @@ class MainActivity : ComponentActivity() {
         if (audioGranted) {
             refreshLibrary()
         }
-        // Bluetooth-Berechtigung wird separat behandelt – kein Scan-Abhängigkeit
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,21 +81,18 @@ class MainActivity : ComponentActivity() {
             refreshLibrary()
         }
 
-        // Listen for output route changes (Cable, USB-DAC, Bluetooth)
         lifecycleScope.launch {
             audioOutputManager.currentRoute.collect {
                 currentRoute.value = it
             }
         }
 
-        // Listen for transfer server status changes
         lifecycleScope.launch {
             transferServer.serverState.collect {
                 serverState.value = it
             }
         }
 
-        // Observe tracks from repository
         val app = application as SynapseApp
         lifecycleScope.launch {
             app.repository.allTracks.collect { trackList ->
@@ -116,6 +116,11 @@ class MainActivity : ComponentActivity() {
                     serverState = serverState.collectAsState().value,
                     selectedFolders = app.repository.selectedFolders.collectAsState().value,
                     isFilterByFolderEnabled = app.repository.isFilterByFolderEnabled.collectAsState().value,
+                    equalizerEnabled = settingsViewModel.isEqualizerEnabled.collectAsState().value,
+                    equalizerBands = settingsViewModel.bandLevels.collectAsState().value,
+                    equalizerLabels = settingsViewModel.bandLabels.collectAsState().value,
+                    equalizerPresets = settingsViewModel.presets,
+                    selectedPresetIndex = settingsViewModel.selectedPreset.collectAsState().value,
                     onTrackClick = { track, queue -> playTrack(track, queue) },
                     onPlayPauseClick = { togglePlayPause() },
                     onNextClick = { mediaController?.seekToNext() },
@@ -136,6 +141,26 @@ class MainActivity : ComponentActivity() {
                     onToggleFolderFilter = { enabled ->
                         lifecycleScope.launch {
                             app.repository.setFilterByFolderEnabled(enabled)
+                        }
+                    },
+                    onEqualizerToggle = { enabled ->
+                        settingsViewModel.setEqualizerEnabled(enabled) {
+                            setEqualizerEnabledOnService(it)
+                        }
+                    },
+                    onEqualizerBandChange = { bandIndex, gainDb ->
+                        settingsViewModel.setBandLevel(bandIndex, gainDb) { b, g ->
+                            setEqualizerBandOnService(b, g)
+                        }
+                    },
+                    onEqualizerPresetSelect = { presetIndex ->
+                        settingsViewModel.setPreset(presetIndex) {
+                            setEqualizerPresetOnService(it)
+                        }
+                    },
+                    onEqualizerReset = {
+                        settingsViewModel.resetBands {
+                            resetEqualizerOnService()
                         }
                     }
                 )
@@ -171,6 +196,44 @@ class MainActivity : ComponentActivity() {
                 durationMs.value = mediaController?.duration?.coerceAtLeast(0L) ?: 0L
             }
         })
+    }
+
+    private fun setEqualizerEnabledOnService(enabled: Boolean) {
+        val controller = mediaController ?: return
+        val args = Bundle().apply { putBoolean("enabled", enabled) }
+        controller.sendCustomCommand(
+            SessionCommand(PlaybackService.COMMAND_SET_EQ_ENABLED, Bundle.EMPTY),
+            args
+        )
+    }
+
+    private fun setEqualizerBandOnService(bandIndex: Int, gainDb: Float) {
+        val controller = mediaController ?: return
+        val args = Bundle().apply {
+            putInt("band", bandIndex)
+            putFloat("level", gainDb)
+        }
+        controller.sendCustomCommand(
+            SessionCommand(PlaybackService.COMMAND_SET_EQ_BAND, Bundle.EMPTY),
+            args
+        )
+    }
+
+    private fun setEqualizerPresetOnService(presetIndex: Int) {
+        val controller = mediaController ?: return
+        val args = Bundle().apply { putInt("preset", presetIndex) }
+        controller.sendCustomCommand(
+            SessionCommand(PlaybackService.COMMAND_SET_EQ_PRESET, Bundle.EMPTY),
+            args
+        )
+    }
+
+    private fun resetEqualizerOnService() {
+        val controller = mediaController ?: return
+        controller.sendCustomCommand(
+            SessionCommand(PlaybackService.COMMAND_RESET_EQ, Bundle.EMPTY),
+            Bundle.EMPTY
+        )
     }
 
     private fun playTrack(track: Track, customQueue: List<Track>? = null) {
@@ -253,10 +316,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Prüft vorhandene Berechtigungen und fordert fehlende an.
-     * Wenn die Audio-Berechtigung bereits erteilt ist, wird der Scan direkt gestartet.
-     */
     private fun checkAndRequestPermissions() {
         val permissionsToRequest = mutableListOf<String>()
 
@@ -296,7 +355,6 @@ class MainActivity : ComponentActivity() {
             permissionLauncher.launch(permissionsToRequest.toTypedArray())
         }
 
-        // Scan starten, wenn Audio-Berechtigung bereits vorhanden ist
         if (audioPermissionGranted) {
             refreshLibrary()
         }

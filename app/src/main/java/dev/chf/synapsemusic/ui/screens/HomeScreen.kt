@@ -41,6 +41,11 @@ fun HomeScreen(
     serverState: ServerState,
     selectedFolders: List<MusicFolder> = emptyList(),
     isFilterByFolderEnabled: Boolean = false,
+    equalizerEnabled: Boolean = true,
+    equalizerBands: List<Float> = listOf(0f, 0f, 0f, 0f, 0f),
+    equalizerLabels: List<String> = listOf("60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz"),
+    equalizerPresets: List<String> = emptyList(),
+    selectedPresetIndex: Int = -1,
     onTrackClick: (Track, List<Track>?) -> Unit,
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
@@ -50,7 +55,11 @@ fun HomeScreen(
     onToggleServer: () -> Unit,
     onAddFolderUri: (Uri) -> Unit = {},
     onRemoveFolder: (MusicFolder) -> Unit = {},
-    onToggleFolderFilter: (Boolean) -> Unit = {}
+    onToggleFolderFilter: (Boolean) -> Unit = {},
+    onEqualizerToggle: (Boolean) -> Unit = {},
+    onEqualizerBandChange: (Int, Float) -> Unit = { _, _ -> },
+    onEqualizerPresetSelect: (Int) -> Unit = {},
+    onEqualizerReset: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(ScreenTab.LIBRARY) }
     var isNowPlayingExpanded by remember { mutableStateOf(false) }
@@ -145,7 +154,16 @@ fun HomeScreen(
                         onAddFolderUri = onAddFolderUri,
                         onRemoveFolder = onRemoveFolder,
                         onToggleFilterByFolder = onToggleFolderFilter,
-                        onRescanLibrary = onRefreshLibrary
+                        onRescanLibrary = onRefreshLibrary,
+                        equalizerEnabled = equalizerEnabled,
+                        equalizerBands = equalizerBands,
+                        equalizerLabels = equalizerLabels,
+                        equalizerPresets = equalizerPresets,
+                        selectedPresetIndex = selectedPresetIndex,
+                        onEqualizerToggle = onEqualizerToggle,
+                        onEqualizerBandChange = onEqualizerBandChange,
+                        onEqualizerPresetSelect = onEqualizerPresetSelect,
+                        onEqualizerReset = onEqualizerReset
                     )
                 }
             }

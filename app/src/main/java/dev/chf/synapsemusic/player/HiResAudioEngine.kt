@@ -1,10 +1,12 @@
 package dev.chf.synapsemusic.player
 
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
@@ -14,6 +16,7 @@ import dev.chf.synapsemusic.model.Track
 class HiResAudioEngine(private val context: Context) {
 
     val player: ExoPlayer
+    private val equalizerManager = EqualizerManager(context)
 
     init {
         // Configure AudioSink for Bit-Perfect / Hi-Res output
@@ -23,6 +26,7 @@ class HiResAudioEngine(private val context: Context) {
             .build()
 
         val renderersFactory = object : DefaultRenderersFactory(context) {
+            @OptIn(UnstableApi::class)
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
@@ -45,6 +49,17 @@ class HiResAudioEngine(private val context: Context) {
             .setHandleAudioBecomingNoisy(false) // Managed directly by AudioOutputManager for smooth fade
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    val sessionId = player.audioSessionId
+                    if (sessionId != C.AUDIO_SESSION_ID_UNSET && sessionId != -1) {
+                        equalizerManager.initialize(sessionId)
+                    }
+                }
+            }
+        })
     }
 
     fun playTrack(track: Track) {
@@ -87,7 +102,36 @@ class HiResAudioEngine(private val context: Context) {
         player.play()
     }
 
+    fun setEqualizerEnabled(enabled: Boolean) {
+        equalizerManager.isEnabled = enabled
+    }
+
+    fun isEqualizerEnabled(): Boolean = equalizerManager.isEnabled
+
+    fun setEqualizerBand(bandIndex: Int, gainDb: Float) {
+        equalizerManager.setBandLevel(bandIndex, gainDb)
+    }
+
+    fun getEqualizerBandCount(): Int = equalizerManager.getNumberOfBands()
+
+    fun getEqualizerBandLevel(bandIndex: Int): Float = equalizerManager.getBandLevel(bandIndex)
+
+    fun getEqualizerCenterFreqLabel(bandIndex: Int): String = equalizerManager.getCenterFrequencyLabel(bandIndex)
+
+    fun getEqualizerPresets(): List<String> = equalizerManager.getPresets()
+
+    fun getCurrentEqualizerPreset(): Int = equalizerManager.currentPreset
+
+    fun setEqualizerPreset(presetIndex: Int) {
+        equalizerManager.usePreset(presetIndex)
+    }
+
+    fun resetEqualizerBands() {
+        equalizerManager.resetBands()
+    }
+
     fun release() {
         player.release()
+        equalizerManager.release()
     }
 }
