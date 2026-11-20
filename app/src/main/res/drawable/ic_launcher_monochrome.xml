@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soundwave frequency arcs -->
+    <path
+        android:pathData="M 33,46 C 30,50 30,58 33,62"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M 75,46 C 78,50 78,58 75,62"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFF" />
+
+    <!-- Music Note Beam -->
+    <path
+        android:pathData="M 42,34 L 66,28 L 66,35 L 42,41 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- Left Note Stem -->
+    <path
+        android:pathData="M 42,36 L 42,65"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFF" />
+
+    <!-- Right Note Stem -->
+    <path
+        android:pathData="M 64,30 L 64,58"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFF" />
+
+    <!-- Left Note Head -->
+    <path
+        android:pathData="M 41,65 C 41,69.5 37,73 32,73 C 27,73 23,69.5 23,65 C 23,60.5 27,57 32,57 C 37,57 41,60.5 41,65 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- Right Note Head -->
+    <path
+        android:pathData="M 63,58 C 63,62.5 59,66 54,66 C 49,66 45,62.5 45,58 C 45,53.5 49,50 54,50 C 59,50 63,53.5 63,58 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- Accent Node -->
+    <path
+        android:pathData="M 65,29 m -2.5,0 a 2.5,2.5 0 1,0 5,0 a 2.5,2.5 0 1,0 -5,0"
+        android:fillColor="#FFFFFF" />
+</vector>

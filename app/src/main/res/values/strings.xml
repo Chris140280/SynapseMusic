@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Synapse Music</string>
+    <string name="developer_name">CHFDev</string>
+    <string name="tab_tracks">Tracks</string>
+    <string name="tab_albums">Alben</string>
+    <string name="tab_artists">Künstler</string>
+    <string name="tab_transfer">Wi-Fi Transfer</string>
+    <string name="tab_settings">Einstellungen</string>
+
+    <string name="hires_audio">Hi-Res Audio</string>
+    <string name="lossless">Lossless</string>
+    <string name="audio_output_wired">Kabelgebunden (Klinke / DAC)</string>
+    <string name="audio_output_usb">USB-DAC (Bit-Perfect)</string>
+    <string name="audio_output_bluetooth">Bluetooth (A2DP / LDAC / aptX)</string>
+    <string name="audio_output_speaker">Lautsprecher</string>
+
+    <string name="wifi_transfer_title">Lokaler Album-Import</string>
+    <string name="wifi_transfer_desc">Öffne diese Adresse im Browser deines PCs/Macs im selben WLAN, um Musikdateien direkt auf dein Smartphone zu laden:</string>
+    <string name="wifi_server_started">Server läuft unter: %1$s</string>
+    <string name="wifi_server_stopped">Server ist gestoppt</string>
+    <string name="start_server">Server starten</string>
+    <string name="stop_server">Server stoppen</string>
+    <string name="widget_description">Synapse Miniplayer Widget mit Steuerung und Hi-Res Anzeige</string>
+</resources>
