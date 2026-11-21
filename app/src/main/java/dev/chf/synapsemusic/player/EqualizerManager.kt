@@ -147,17 +147,37 @@ class EqualizerManager(context: Context) {
 
     fun usePreset(presetIndex: Int) {
         _currentPreset = presetIndex
-        val eq = equalizer ?: return
-        if (presetIndex in 0 until eq.numberOfPresets.toInt()) {
+        val eq = equalizer
+        if (eq != null && presetIndex in 0 until eq.numberOfPresets.toInt()) {
             try {
                 eq.usePreset(presetIndex.toShort())
                 for (i in 0 until eq.numberOfBands.toInt()) {
                     val levelDb = eq.getBandLevel(i.toShort()) / 100f
                     prefs.edit().putFloat(PREF_BAND_PREFIX + i, levelDb).apply()
                 }
+                return
             } catch (e: Exception) {
-                Log.e(TAG, "Error applying preset $presetIndex", e)
+                Log.e(TAG, "Error applying preset $presetIndex on equalizer", e)
             }
+        }
+
+        // Fallback preset gains when equalizer instance is null or offloaded
+        val defaultPresetGains = getDefaultPresetGains(presetIndex)
+        for (i in defaultPresetGains.indices) {
+            prefs.edit().putFloat(PREF_BAND_PREFIX + i, defaultPresetGains[i]).apply()
+        }
+    }
+
+    private fun getDefaultPresetGains(presetIndex: Int): List<Float> {
+        return when (presetIndex) {
+            0 -> listOf(0f, 0f, 0f, 0f, 0f)            // Flach / Flat
+            1 -> listOf(4.8f, 3.6f, 0f, 2.4f, 3.6f)    // Klassik
+            2 -> listOf(6f, 0f, 2.4f, 3.6f, 1.2f)      // Dance
+            3 -> listOf(5.4f, 3f, 0f, 1.8f, 3f)        // Hip-Hop
+            4 -> listOf(3.6f, 2.4f, -1.2f, 2.4f, 4.8f)  // Jazz
+            5 -> listOf(-1.2f, 1.8f, 4.8f, 1.8f, -1.2f) // Pop
+            6 -> listOf(4.8f, 3f, -1.2f, 2.4f, 4.8f)   // Rock
+            else -> listOf(0f, 0f, 0f, 0f, 0f)
         }
     }
 

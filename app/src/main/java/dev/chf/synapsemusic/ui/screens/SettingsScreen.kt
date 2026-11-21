@@ -270,17 +270,19 @@ fun SettingsScreen(
                                 modifier = Modifier.padding(vertical = 8.dp)
                             ) {
                                 itemsIndexed(equalizerPresets) { index, presetName ->
-                                    FilterChip(
-                                        selected = selectedPresetIndex == index,
-                                        onClick = { onEqualizerPresetSelect(index) },
-                                        label = { Text(presetName, fontSize = 12.sp) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = SynapsePrimary,
-                                            selectedLabelColor = Color.Black,
-                                            containerColor = Color(0xFF2C2C3C),
-                                            labelColor = Color.White
+                                    Surface(
+                                        shape = RoundedCornerShape(18.dp),
+                                        color = if (selectedPresetIndex == index) SynapsePrimary else Color(0xFF2C2C3C),
+                                        contentColor = if (selectedPresetIndex == index) Color.Black else Color.White,
+                                        modifier = Modifier.clickable { onEqualizerPresetSelect(index) }
+                                    ) {
+                                        Text(
+                                            text = presetName,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (selectedPresetIndex == index) FontWeight.Bold else FontWeight.Medium,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                         )
-                                    )
+                                    }
                                 }
                             }
                         }
