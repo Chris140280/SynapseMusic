@@ -26,11 +26,18 @@
     <application
         android:name=".SynapseApp"
         android:allowBackup="true"
+        android:appCategory="audio"
+        android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.SynapseMusic">
+
+        <!-- Android Auto Declaration -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
 
         <activity
             android:name=".MainActivity"
@@ -41,17 +48,39 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
-        <!-- Media3 Playback Service -->
+        <!-- Media3 Playback Service & MediaLibraryService for Android Auto -->
         <service
             android:name=".player.PlaybackService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="true">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- Media Button Receiver for Android Auto / Bluetooth Playback Resumption -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ContentProvider for Android Auto Artwork (Local Covers & Radio Favicons) -->
+        <provider
+            android:name=".player.SynapseArtworkProvider"
+            android:authorities="${applicationId}.artwork"
+            android:exported="true"
+            android:grantUriPermissions="true" />
 
         <!-- Homescreen Miniplayer Widget -->
         <receiver
@@ -59,10 +88,10 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="dev.chf.synapsemusic.widget.ACTION_PLAY_PAUSE" />
-                <action android:name="dev.chf.synapsemusic.widget.ACTION_NEXT" />
-                <action android:name="dev.chf.synapsemusic.widget.ACTION_PREV" />
-                <action android:name="dev.chf.synapsemusic.widget.ACTION_UPDATE_STATE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_PLAY_PAUSE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_NEXT" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_PREV" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_UPDATE_STATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

@@ -1,0 +1,305 @@
+package com.synapsemusic.dev2.ui.screens
+
+import android.net.Uri
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.synapsemusic.dev2.data.network.OnlineAlbumMetadata
+import com.synapsemusic.dev2.data.repository.LibraryScanState
+import com.synapsemusic.dev2.model.Album
+import com.synapsemusic.dev2.model.AudioRoute
+import com.synapsemusic.dev2.model.MusicFolder
+import com.synapsemusic.dev2.model.ParametricEqBand
+import com.synapsemusic.dev2.model.ParametricEqConfig
+import com.synapsemusic.dev2.model.RadioStation
+import com.synapsemusic.dev2.model.Track
+import com.synapsemusic.dev2.network.ServerState
+import com.synapsemusic.dev2.ui.components.MiniPlayer
+import com.synapsemusic.dev2.ui.theme.AppColorTheme
+import com.synapsemusic.dev2.ui.theme.AppThemeMode
+import com.synapsemusic.dev2.ui.theme.SynapseBackground
+import com.synapsemusic.dev2.ui.theme.SynapsePrimary
+import com.synapsemusic.dev2.ui.theme.SynapseSurface
+
+enum class ScreenTab {
+    LIBRARY,
+    RADIO,
+    TRANSFER,
+    SETTINGS
+}
+
+@Composable
+fun HomeScreen(
+    tracks: List<Track>,
+    scanState: LibraryScanState,
+    currentTrack: Track?,
+    isPlaying: Boolean,
+    isBuffering: Boolean = false,
+    liveStreamTitle: String? = null,
+    playbackError: String? = null,
+    onClearPlaybackError: () -> Unit = {},
+    currentPositionMs: Long,
+    durationMs: Long,
+    currentRoute: AudioRoute,
+    serverState: ServerState,
+    favoriteRadioStations: List<RadioStation> = emptyList(),
+    currentRadioStation: RadioStation? = null,
+    onRadioStationClick: (RadioStation, List<RadioStation>) -> Unit = { _, _ -> },
+    onToggleRadioFavorite: (RadioStation) -> Unit = {},
+    onAddCustomRadioStation: (String, String, String) -> Unit = { _, _, _ -> },
+    onSearchRadioApi: suspend (String, String) -> Result<List<RadioStation>> = { _, _ -> Result.success(emptyList()) },
+    selectedFolders: List<MusicFolder> = emptyList(),
+    isFilterByFolderEnabled: Boolean = false,
+    isAutoFetchMetadataEnabled: Boolean = true,
+    autoFetchProgress: String? = null,
+    colorTheme: AppColorTheme = AppColorTheme.PURPLE,
+    themeMode: AppThemeMode = AppThemeMode.DARK,
+    onColorThemeSelect: (AppColorTheme) -> Unit = {},
+    onThemeModeSelect: (AppThemeMode) -> Unit = {},
+    parametricEqConfig: ParametricEqConfig = ParametricEqConfig(),
+    onTrackClick: (Track, List<Track>?) -> Unit,
+    onPlayPauseClick: () -> Unit,
+    onNextClick: () -> Unit,
+    onPrevClick: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onRefreshLibrary: () -> Unit,
+    onToggleServer: () -> Unit,
+    networkImportState: com.synapsemusic.dev2.network.NetworkImportState = com.synapsemusic.dev2.network.NetworkImportState.Idle,
+    onStartNetworkImport: (com.synapsemusic.dev2.network.NetworkShareConfig) -> Unit = {},
+    onResetNetworkImportState: () -> Unit = {},
+    onAddFolderUri: (Uri) -> Unit = {},
+    onRemoveFolder: (MusicFolder) -> Unit = {},
+    onToggleFolderFilter: (Boolean) -> Unit = {},
+    onToggleAutoFetchMetadata: (Boolean) -> Unit = {},
+    onFetchAllMetadata: () -> Unit = {},
+    onUpdateTrackTags: (Long, Long, String, String, String, String, Int, Uri?) -> Unit = { _, _, _, _, _, _, _, _ -> },
+    onSearchAlbumMetadata: suspend (Album) -> Result<OnlineAlbumMetadata> = { Result.failure(Exception()) },
+    onSetCustomAlbumCover: (Long, Uri) -> Unit = { _, _ -> },
+    onEqualizerToggle: (Boolean) -> Unit = {},
+    onEqualizerPreAmpChange: (Float) -> Unit = {},
+    onEqualizerAutoPreAmp: () -> Unit = {},
+    onEqualizerBandUpdate: (ParametricEqBand) -> Unit = {},
+    onEqualizerPresetSelect: (Int) -> Unit = {},
+    onEqualizerReset: () -> Unit = {}
+) {
+    var selectedTab by remember { mutableStateOf(ScreenTab.LIBRARY) }
+    var isNowPlayingExpanded by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(playbackError) {
+        if (!playbackError.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(playbackError)
+            onClearPlaybackError()
+        }
+    }
+
+    val matchingFavoriteStation = remember(currentTrack, favoriteRadioStations) {
+        if (currentTrack?.isRadio == true) {
+            favoriteRadioStations.firstOrNull {
+                it.toTrackId() == currentTrack.id || it.url == currentTrack.path
+            }
+        } else {
+            null
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SynapseBackground)
+    ) {
+        Scaffold(
+            containerColor = SynapseBackground,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            bottomBar = {
+                Column {
+                    // MiniPlayer pinned directly above the bottom bar
+                    if (currentTrack != null && !isNowPlayingExpanded) {
+                        MiniPlayer(
+                            track = currentTrack,
+                            isPlaying = isPlaying,
+                            isBuffering = isBuffering,
+                            liveStreamTitle = liveStreamTitle,
+                            onPlayPauseClick = onPlayPauseClick,
+                            onNextClick = onNextClick,
+                            onClick = { isNowPlayingExpanded = true }
+                        )
+                    }
+
+                    NavigationBar(
+                        containerColor = SynapseSurface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        tonalElevation = 8.dp
+                    ) {
+                        NavigationBarItem(
+                            selected = selectedTab == ScreenTab.LIBRARY,
+                            onClick = { selectedTab = ScreenTab.LIBRARY },
+                            icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Bibliothek") },
+                            label = { Text("Bibliothek") },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = SynapsePrimary,
+                                selectedTextColor = SynapsePrimary,
+                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                            )
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == ScreenTab.RADIO,
+                            onClick = { selectedTab = ScreenTab.RADIO },
+                            icon = { Icon(Icons.Default.Radio, contentDescription = "Radio") },
+                            label = { Text("Radio") },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = SynapsePrimary,
+                                selectedTextColor = SynapsePrimary,
+                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                            )
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == ScreenTab.TRANSFER,
+                            onClick = { selectedTab = ScreenTab.TRANSFER },
+                            icon = { Icon(Icons.Default.Wifi, contentDescription = "Wi-Fi Import") },
+                            label = { Text("Wi-Fi Import") },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = SynapsePrimary,
+                                selectedTextColor = SynapsePrimary,
+                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                            )
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == ScreenTab.SETTINGS,
+                            onClick = { selectedTab = ScreenTab.SETTINGS },
+                            icon = { Icon(Icons.Default.Settings, contentDescription = "Einstellungen") },
+                            label = { Text("Einstellungen") },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = SynapsePrimary,
+                                selectedTextColor = SynapsePrimary,
+                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                            )
+                        )
+                    }
+                }
+            }
+        ) { paddingValues ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                when (selectedTab) {
+                    ScreenTab.LIBRARY -> LibraryScreen(
+                        tracks = tracks,
+                        scanState = scanState,
+                        currentTrack = currentTrack,
+                        selectedFolders = selectedFolders,
+                        isFilterByFolderEnabled = isFilterByFolderEnabled,
+                        onTrackClick = onTrackClick,
+                        onRefresh = onRefreshLibrary,
+                        onAddFolderUri = onAddFolderUri,
+                        onRemoveFolder = onRemoveFolder,
+                        onToggleFilterEnabled = onToggleFolderFilter,
+                        onSearchAlbumMetadata = onSearchAlbumMetadata,
+                        onUpdateTrackTags = onUpdateTrackTags,
+                        onSetCustomAlbumCover = onSetCustomAlbumCover
+                    )
+                    ScreenTab.RADIO -> RadioScreen(
+                        currentTrack = currentTrack,
+                        isPlaying = isPlaying,
+                        isBuffering = isBuffering,
+                        liveStreamTitle = liveStreamTitle,
+                        favoriteStations = favoriteRadioStations,
+                        onStationClick = onRadioStationClick,
+                        onToggleFavorite = onToggleRadioFavorite,
+                        onAddCustomStation = onAddCustomRadioStation,
+                        onSearchApi = onSearchRadioApi
+                    )
+                    ScreenTab.TRANSFER -> TransferScreen(
+                        serverState = serverState,
+                        onToggleServer = onToggleServer,
+                        networkImportState = networkImportState,
+                        onStartNetworkImport = onStartNetworkImport,
+                        onResetNetworkImportState = onResetNetworkImportState
+                    )
+                    ScreenTab.SETTINGS -> SettingsScreen(
+                        selectedFolders = selectedFolders,
+                        isFilterByFolderEnabled = isFilterByFolderEnabled,
+                        onAddFolderUri = onAddFolderUri,
+                        onRemoveFolder = onRemoveFolder,
+                        onToggleFilterByFolder = onToggleFolderFilter,
+                        onRescanLibrary = onRefreshLibrary,
+                        isAutoFetchMetadataEnabled = isAutoFetchMetadataEnabled,
+                        autoFetchProgress = autoFetchProgress,
+                        onToggleAutoFetchMetadata = onToggleAutoFetchMetadata,
+                        onFetchAllMetadata = onFetchAllMetadata,
+                        colorTheme = colorTheme,
+                        themeMode = themeMode,
+                        onColorThemeSelect = onColorThemeSelect,
+                        onThemeModeSelect = onThemeModeSelect,
+                        parametricEqConfig = parametricEqConfig,
+                        onEqualizerToggle = onEqualizerToggle,
+                        onEqualizerPreAmpChange = onEqualizerPreAmpChange,
+                        onEqualizerAutoPreAmp = onEqualizerAutoPreAmp,
+                        onEqualizerBandUpdate = onEqualizerBandUpdate,
+                        onEqualizerPresetSelect = onEqualizerPresetSelect,
+                        onEqualizerReset = onEqualizerReset
+                    )
+                }
+            }
+        }
+
+        // Full Screen Animated Now Playing Overlay
+        AnimatedVisibility(
+            visible = isNowPlayingExpanded,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+        ) {
+            NowPlayingScreen(
+                track = currentTrack,
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                liveStreamTitle = liveStreamTitle,
+                isCurrentRadioFavorite = matchingFavoriteStation != null,
+                onToggleCurrentRadioFavorite = if (currentTrack?.isRadio == true) {
+                    {
+                        val stationToToggle = matchingFavoriteStation
+                            ?: currentRadioStation?.takeIf { it.toTrackId() == currentTrack.id || it.url == currentTrack.path }
+                            ?: RadioStation(
+                                stationuuid = currentTrack.id.toString(),
+                                name = currentTrack.title,
+                                url = currentTrack.path,
+                                favicon = currentTrack.albumArtUri?.toString(),
+                                tags = currentTrack.genre,
+                                country = currentTrack.artist.removePrefix("Radio • ").removePrefix("Radio"),
+                                codec = currentTrack.quality.format,
+                                bitrate = currentTrack.quality.bitrateKbps
+                            )
+                        onToggleRadioFavorite(stationToToggle)
+                    }
+                } else null,
+                currentPositionMs = currentPositionMs,
+                durationMs = durationMs,
+                currentRoute = currentRoute,
+                parametricEqConfig = parametricEqConfig,
+                onEqualizerToggle = onEqualizerToggle,
+                onEqualizerPreAmpChange = onEqualizerPreAmpChange,
+                onEqualizerAutoPreAmp = onEqualizerAutoPreAmp,
+                onEqualizerBandUpdate = onEqualizerBandUpdate,
+                onEqualizerPresetSelect = onEqualizerPresetSelect,
+                onEqualizerReset = onEqualizerReset,
+                onPlayPauseClick = onPlayPauseClick,
+                onNextClick = onNextClick,
+                onPrevClick = onPrevClick,
+                onSeek = onSeek,
+                onClose = { isNowPlayingExpanded = false }
+            )
+        }
+    }
+}

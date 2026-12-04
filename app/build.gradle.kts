@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,23 +9,61 @@ plugins {
 }
 
 android {
-    namespace = "dev.chf.synapsemusic"
-    compileSdk = 35
+    namespace = "com.synapsemusic.dev2"
+    compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.chf.synapsemusic"
+        applicationId = "com.synapsemusic.dev2"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        targetSdk = 37
+        versionCode = 10
+        versionName = "1.0.10"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            val keystorePropsFile = rootProject.file("keystore.properties")
+            val props = Properties()
+            if (keystorePropsFile.exists()) {
+                keystorePropsFile.inputStream().use { props.load(it) }
+            }
+            val storeFilePath = (findProperty("releaseStoreFile") as String?)
+                ?: props.getProperty("storeFile")
+                ?: "release.jks"
+            val storePwd = (findProperty("releaseStorePassword") as String?)
+                ?: props.getProperty("storePassword")
+                ?: System.getenv("SYNAPSE_STORE_PASSWORD")
+            val alias = (findProperty("releaseKeyAlias") as String?)
+                ?: props.getProperty("keyAlias")
+                ?: System.getenv("SYNAPSE_KEY_ALIAS")
+                ?: "synapsemusic"
+            val keyPwd = (findProperty("releaseKeyPassword") as String?)
+                ?: props.getProperty("keyPassword")
+                ?: System.getenv("SYNAPSE_KEY_PASSWORD")
+                ?: storePwd
+
+            val resolvedStoreFile = rootProject.file(storeFilePath)
+            if (resolvedStoreFile.exists() && !storePwd.isNullOrBlank()) {
+                storeFile = resolvedStoreFile
+                storePassword = storePwd
+                keyAlias = alias
+                keyPassword = keyPwd
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            val releaseSigning = signingConfigs.getByName("release")
+            signingConfig = if (releaseSigning.storeFile != null) {
+                releaseSigning
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -36,9 +77,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
     }
@@ -51,6 +89,12 @@ android {
             excludes += "META-INF/INDEX.LIST"
             excludes += "META-INF/io.netty.versions.properties"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -71,6 +115,7 @@ dependencies {
 
     // Media3 (ExoPlayer & Session) for Hi-Res audio playback
     implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.extractor)

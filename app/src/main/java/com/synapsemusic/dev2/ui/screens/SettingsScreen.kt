@@ -1,0 +1,591 @@
+package com.synapsemusic.dev2.ui.screens
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.synapsemusic.dev2.model.MusicFolder
+import com.synapsemusic.dev2.model.ParametricEqBand
+import com.synapsemusic.dev2.model.ParametricEqConfig
+import com.synapsemusic.dev2.ui.components.FolderItemRow
+import com.synapsemusic.dev2.ui.components.ParametricEqPanel
+import com.synapsemusic.dev2.ui.theme.AppColorTheme
+import com.synapsemusic.dev2.ui.theme.AppThemeMode
+import com.synapsemusic.dev2.ui.theme.SynapsePrimary
+import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+
+@Composable
+fun SettingsScreen(
+    selectedFolders: List<MusicFolder> = emptyList(),
+    isFilterByFolderEnabled: Boolean = false,
+    onAddFolderUri: (Uri) -> Unit = {},
+    onRemoveFolder: (MusicFolder) -> Unit = {},
+    onToggleFilterByFolder: (Boolean) -> Unit = {},
+    onRescanLibrary: () -> Unit = {},
+    isAutoFetchMetadataEnabled: Boolean = true,
+    autoFetchProgress: String? = null,
+    colorTheme: AppColorTheme = AppColorTheme.PURPLE,
+    themeMode: AppThemeMode = AppThemeMode.DARK,
+    onColorThemeSelect: (AppColorTheme) -> Unit = {},
+    onThemeModeSelect: (AppThemeMode) -> Unit = {},
+    onToggleAutoFetchMetadata: (Boolean) -> Unit = {},
+    onFetchAllMetadata: () -> Unit = {},
+    parametricEqConfig: ParametricEqConfig = ParametricEqConfig(),
+    onEqualizerToggle: (Boolean) -> Unit = {},
+    onEqualizerPreAmpChange: (Float) -> Unit = {},
+    onEqualizerAutoPreAmp: () -> Unit = {},
+    onEqualizerBandUpdate: (ParametricEqBand) -> Unit = {},
+    onEqualizerPresetSelect: (Int) -> Unit = {},
+    onEqualizerReset: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    var bitPerfectEnabled by remember { mutableStateOf(true) }
+    var pauseOnUnplug by remember { mutableStateOf(true) }
+    var highResOffload by remember { mutableStateOf(true) }
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            onAddFolderUri(uri)
+        }
+    }
+
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(16.dp)
+            .padding(bottom = 60.dp)
+    ) {
+        Text(
+            text = "Einstellungen",
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
+        // ==========================================
+        // 0. Design & UI Themes
+        // ==========================================
+        Text(
+            text = "DESIGN & UI-THEMES",
+            color = SynapsePrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = SynapseSurfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Text(
+                    text = "Darstellungsmodus",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppThemeMode.entries.forEach { mode ->
+                        val isSelected = themeMode == mode
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) SynapsePrimary else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onThemeModeSelect(mode) }
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = mode.title,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = "Akzentfarbe & Thema",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(AppColorTheme.entries) { theme ->
+                        val isSelected = colorTheme == theme
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isSelected) theme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant,
+                            border = if (isSelected) BorderStroke(2.dp, theme.primary) else null,
+                            modifier = Modifier
+                                .width(110.dp)
+                                .clickable { onColorThemeSelect(theme) }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .background(theme.primary, CircleShape)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .background(theme.secondary, CircleShape)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = theme.title,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ==========================================
+        // 1. Musikordner & Mediathek
+        // ==========================================
+        Text(
+            text = "MUSIKORDNER & MEDIATHEK",
+            color = SynapsePrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
+        SettingToggleItem(
+            icon = Icons.Default.Folder,
+            title = "Nur ausgewählte Ordner scannen",
+            subtitle = if (isFilterByFolderEnabled) "Aktiv – nur Dateien aus den gewählten Ordnern werden angezeigt"
+            else "Inaktiv – durchsucht alle Mediendateien auf dem Gerät",
+            checked = isFilterByFolderEnabled,
+            onCheckedChange = onToggleFilterByFolder
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = { folderPickerLauncher.launch(null) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.CreateNewFolder,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Musikordner hinzufügen…",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (selectedFolders.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                selectedFolders.forEach { folder ->
+                    FolderItemRow(
+                        folder = folder,
+                        onRemove = { onRemoveFolder(folder) }
+                    )
+                }
+            }
+        } else {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = SynapseSurfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = Color.Gray,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Noch keine Ordner hinzugefügt. Die Mediathek scannt aktuell standardmäßig den gesamten Gerätespeicher.",
+                        fontSize = 12.sp,
+                        color = Color.Gray,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedButton(
+            onClick = onRescanLibrary,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Mediathek jetzt neu einlesen")
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ==========================================
+        // 2. Online-Metadaten & Cover-Art (Open Source)
+        // ==========================================
+        Text(
+            text = "ONLINE-METADATEN & COVER-ART",
+            color = SynapsePrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
+        SettingToggleItem(
+            icon = Icons.Default.CloudDownload,
+            title = "Automatische Meta-Suche",
+            subtitle = "Sucht beim Einlesen automatisch auf MusicBrainz & Cover Art Archive nach fehlenden Album-Covern",
+            checked = isAutoFetchMetadataEnabled,
+            onCheckedChange = onToggleAutoFetchMetadata
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (autoFetchProgress != null) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = SynapseSurfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = SynapsePrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = autoFetchProgress,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        } else {
+            OutlinedButton(
+                onClick = onFetchAllMetadata,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ImageSearch,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Album-Infos & Cover jetzt online suchen")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ==========================================
+        // 2. Audio & Hi-Res Ausgabe
+        // ==========================================
+        Text(
+            text = "AUDIO & HI-RES AUSGABE",
+            color = SynapsePrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
+        SettingToggleItem(
+            icon = Icons.Default.GraphicEq,
+            title = "Bit-Perfect & Float Output",
+            subtitle = "Umgeht Android-Resampling bei USB-DACs für 24/32-Bit Hi-Res",
+            checked = bitPerfectEnabled,
+            onCheckedChange = { bitPerfectEnabled = it }
+        )
+
+        SettingToggleItem(
+            icon = Icons.Default.Headphones,
+            title = "Auto-Pause bei Trennung",
+            subtitle = "Pausiert Wiedergabe sofort beim Abziehen von Klinke oder Bluetooth-Trennung",
+            checked = pauseOnUnplug,
+            onCheckedChange = { pauseOnUnplug = it }
+        )
+
+        SettingToggleItem(
+            icon = Icons.Default.Bolt,
+            title = "Hardware Audio Offload",
+            subtitle = "Nutzt dedizierten Audio-DSP zur Reduzierung des Akkuverbrauchs",
+            checked = highResOffload,
+            onCheckedChange = { highResOffload = it }
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ==========================================
+        // 3. Equalizer & Klangregelung
+        // ==========================================
+        Text(
+            text = "EQUALIZER & KLANGREGELUNG",
+            color = SynapsePrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
+        ParametricEqPanel(
+            config = parametricEqConfig,
+            onToggleEnabled = onEqualizerToggle,
+            onPreAmpChange = onEqualizerPreAmpChange,
+            onAutoPreAmp = onEqualizerAutoPreAmp,
+            onBandUpdate = onEqualizerBandUpdate,
+            onPresetSelect = onEqualizerPresetSelect,
+            onReset = onEqualizerReset
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ==========================================
+        // 4. Über die App
+        // ==========================================
+        Text(
+            text = "ÜBER DIE APP",
+            color = SynapsePrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = SynapseSurfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Synapse Music",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Version 1.0.10 (Open Source)",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = Color(0xFF2C2C3C))
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Entwickler",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "CHFDev (Christian Franke)",
+                            fontSize = 13.sp,
+                            color = SynapsePrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.Code,
+                        contentDescription = null,
+                        tint = SynapsePrimary
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = Color(0xFF2C2C3C))
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Lizenz",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "GNU General Public License v3.0 (GPL-3.0)",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.VerifiedUser,
+                        contentDescription = null,
+                        tint = Color.LightGray
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = Color(0xFF2C2C3C))
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Danksagung",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Danke an Adrian Schwarz für Alpha & Beta Tests",
+                            fontSize = 13.sp,
+                            color = SynapsePrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.Favorite,
+                        contentDescription = null,
+                        tint = SynapsePrimary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingToggleItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = SynapseSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable { onCheckedChange(!checked) }
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = SynapsePrimary,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = SynapsePrimary,
+                    checkedTrackColor = SynapsePrimary.copy(alpha = 0.5f)
+                )
+            )
+        }
+    }
+}
