@@ -1,8 +1,8 @@
-package dev.chf.synapsemusic
+package com.synapsemusic.dev2
 
-import dev.chf.synapsemusic.model.Album
-import dev.chf.synapsemusic.model.Artist
-import dev.chf.synapsemusic.model.Genre
+import com.synapsemusic.dev2.model.Album
+import com.synapsemusic.dev2.model.Artist
+import com.synapsemusic.dev2.model.Genre
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

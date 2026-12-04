@@ -1,6 +1,6 @@
-package dev.chf.synapsemusic
+package com.synapsemusic.dev2
 
-import dev.chf.synapsemusic.model.MusicFolder
+import com.synapsemusic.dev2.model.MusicFolder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
