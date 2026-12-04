@@ -103,7 +103,7 @@ SynapseMusic/
 ### Voraussetzungen
 * **Android Studio** (Ladybug / Meerkat oder neuer)
 * **JDK 17** oder **JDK 21**
-* **Android SDK**: Compile SDK `35`, Min SDK `26` (Android 8.0 Oreo+)
+* **Android SDK**: Compile SDK `36`, Min SDK `26` (Android 8.0 Oreo+)
 
 ### Build über Kommandozeile
 ```bash
