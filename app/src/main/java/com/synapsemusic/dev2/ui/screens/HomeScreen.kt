@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wifi
@@ -18,6 +19,9 @@ import com.synapsemusic.dev2.data.network.OnlineAlbumMetadata
 import com.synapsemusic.dev2.data.repository.LibraryScanState
 import com.synapsemusic.dev2.model.Album
 import com.synapsemusic.dev2.model.AudioRoute
+import com.synapsemusic.dev2.model.Audiobook
+import com.synapsemusic.dev2.model.AudiobookChapter
+import com.synapsemusic.dev2.model.ChapterSortOrder
 import com.synapsemusic.dev2.model.MusicFolder
 import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
@@ -33,6 +37,7 @@ import com.synapsemusic.dev2.ui.theme.SynapseSurface
 
 enum class ScreenTab {
     LIBRARY,
+    AUDIOBOOKS,
     RADIO,
     TRANSFER,
     SETTINGS
@@ -58,6 +63,35 @@ fun HomeScreen(
     onToggleRadioFavorite: (RadioStation) -> Unit = {},
     onAddCustomRadioStation: (String, String, String) -> Unit = { _, _, _ -> },
     onSearchRadioApi: suspend (String, String) -> Result<List<RadioStation>> = { _, _ -> Result.success(emptyList()) },
+    audiobooks: List<Audiobook> = emptyList(),
+    selectedAudiobook: Audiobook? = null,
+    selectedAudiobookChapters: List<AudiobookChapter> = emptyList(),
+    activeAudiobook: Audiobook? = null,
+    activeAudiobookChapter: AudiobookChapter? = null,
+    activeAudiobookChapters: List<AudiobookChapter> = emptyList(),
+    isAudiobookImporting: Boolean = false,
+    audiobookImportStatusMessage: String? = null,
+    sleepTimerRemainingMs: Long? = null,
+    sleepAtEndOfChapter: Boolean = false,
+    onClearAudiobookImportStatus: () -> Unit = {},
+    onSelectAudiobook: (Audiobook?) -> Unit = {},
+    onImportAudiobookFolder: (Uri) -> Unit = {},
+    onImportAudiobookFiles: (List<Uri>, String?, String?) -> Unit = { _, _, _ -> },
+    onAddChaptersToAudiobook: (Long, List<Uri>) -> Unit = { _, _ -> },
+    onPlayAudiobook: (Audiobook) -> Unit = {},
+    onPlayAudiobookChapter: (Audiobook, List<AudiobookChapter>, Int) -> Unit = { _, _, _ -> },
+    onChangeChapterSortOrder: (Long, ChapterSortOrder) -> Unit = { _, _ -> },
+    onToggleChapterCompleted: (Long, Boolean) -> Unit = { _, _ -> },
+    onUpdateAudiobookMetadata: (Long, String, String) -> Unit = { _, _, _ -> },
+    onDeleteAudiobook: (Long) -> Unit = {},
+    onNextAudiobookChapter: () -> Unit = {},
+    onPrevAudiobookChapter: () -> Unit = {},
+    onSkipAudiobookForward30: () -> Unit = {},
+    onSkipAudiobookReplay30: () -> Unit = {},
+    onSeekAudiobookChapter: (Long) -> Unit = {},
+    onPlaybackSpeedChange: (Float) -> Unit = {},
+    onSetSleepTimerMinutes: (Int?) -> Unit = {},
+    onSetSleepAtEndOfChapter: () -> Unit = {},
     selectedFolders: List<MusicFolder> = emptyList(),
     isFilterByFolderEnabled: Boolean = false,
     isAutoFetchMetadataEnabled: Boolean = true,
@@ -94,6 +128,7 @@ fun HomeScreen(
 ) {
     var selectedTab by remember { mutableStateOf(ScreenTab.LIBRARY) }
     var isNowPlayingExpanded by remember { mutableStateOf(false) }
+    var isAudiobookPlayerExpanded by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(playbackError) {
@@ -124,15 +159,21 @@ fun HomeScreen(
             bottomBar = {
                 Column {
                     // MiniPlayer pinned directly above the bottom bar
-                    if (currentTrack != null && !isNowPlayingExpanded) {
+                    if (currentTrack != null && !isNowPlayingExpanded && !isAudiobookPlayerExpanded) {
                         MiniPlayer(
                             track = currentTrack,
                             isPlaying = isPlaying,
                             isBuffering = isBuffering,
                             liveStreamTitle = liveStreamTitle,
                             onPlayPauseClick = onPlayPauseClick,
-                            onNextClick = onNextClick,
-                            onClick = { isNowPlayingExpanded = true }
+                            onNextClick = if (activeAudiobook != null) onNextAudiobookChapter else onNextClick,
+                            onClick = {
+                                if (activeAudiobook != null) {
+                                    isAudiobookPlayerExpanded = true
+                                } else {
+                                    isNowPlayingExpanded = true
+                                }
+                            }
                         )
                     }
 
@@ -146,6 +187,17 @@ fun HomeScreen(
                             onClick = { selectedTab = ScreenTab.LIBRARY },
                             icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Bibliothek") },
                             label = { Text("Bibliothek") },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = SynapsePrimary,
+                                selectedTextColor = SynapsePrimary,
+                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                            )
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == ScreenTab.AUDIOBOOKS,
+                            onClick = { selectedTab = ScreenTab.AUDIOBOOKS },
+                            icon = { Icon(Icons.Default.MenuBook, contentDescription = "Hörbücher") },
+                            label = { Text("Hörbücher") },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = SynapsePrimary,
                                 selectedTextColor = SynapsePrimary,
@@ -209,6 +261,28 @@ fun HomeScreen(
                         onSearchAlbumMetadata = onSearchAlbumMetadata,
                         onUpdateTrackTags = onUpdateTrackTags,
                         onSetCustomAlbumCover = onSetCustomAlbumCover
+                    )
+                    ScreenTab.AUDIOBOOKS -> AudiobookScreen(
+                        audiobooks = audiobooks,
+                        selectedBook = selectedAudiobook,
+                        selectedBookChapters = selectedAudiobookChapters,
+                        activeAudiobook = activeAudiobook,
+                        activeChapter = activeAudiobookChapter,
+                        isPlaying = isPlaying,
+                        isImporting = isAudiobookImporting,
+                        importStatusMessage = audiobookImportStatusMessage,
+                        onClearImportStatus = onClearAudiobookImportStatus,
+                        onSelectBook = onSelectAudiobook,
+                        onImportFolder = onImportAudiobookFolder,
+                        onImportFiles = onImportAudiobookFiles,
+                        onAddChaptersToBook = onAddChaptersToAudiobook,
+                        onPlayBook = onPlayAudiobook,
+                        onPlayChapter = onPlayAudiobookChapter,
+                        onChangeChapterSortOrder = onChangeChapterSortOrder,
+                        onToggleChapterCompleted = onToggleChapterCompleted,
+                        onUpdateBookMetadata = onUpdateAudiobookMetadata,
+                        onDeleteBook = onDeleteAudiobook,
+                        onOpenPlayer = { isAudiobookPlayerExpanded = true }
                     )
                     ScreenTab.RADIO -> RadioScreen(
                         currentTrack = currentTrack,
@@ -299,6 +373,43 @@ fun HomeScreen(
                 onPrevClick = onPrevClick,
                 onSeek = onSeek,
                 onClose = { isNowPlayingExpanded = false }
+            )
+        }
+
+        // Full Screen Animated Audiobook Player Overlay
+        AnimatedVisibility(
+            visible = isAudiobookPlayerExpanded,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+        ) {
+            AudiobookPlayerScreen(
+                audiobook = activeAudiobook,
+                chapters = activeAudiobookChapters,
+                currentChapterIndex = activeAudiobookChapters.indexOfFirst { it.id == activeAudiobookChapter?.id }.coerceAtLeast(0),
+                isPlaying = isPlaying,
+                currentPositionMs = currentPositionMs,
+                durationMs = durationMs,
+                currentRoute = currentRoute,
+                sleepTimerRemainingMs = sleepTimerRemainingMs,
+                sleepAtEndOfChapter = sleepAtEndOfChapter,
+                onPlayPauseClick = onPlayPauseClick,
+                onNextChapterClick = onNextAudiobookChapter,
+                onPrevChapterClick = onPrevAudiobookChapter,
+                onSkipForward30 = onSkipAudiobookForward30,
+                onSkipReplay30 = onSkipAudiobookReplay30,
+                onSeekChapter = onSeekAudiobookChapter,
+                onSelectChapter = { index ->
+                    activeAudiobook?.let { book ->
+                        onPlayAudiobookChapter(book, activeAudiobookChapters, index)
+                    }
+                },
+                onChangeSortOrder = { order ->
+                    activeAudiobook?.let { book -> onChangeChapterSortOrder(book.id, order) }
+                },
+                onPlaybackSpeedChange = onPlaybackSpeedChange,
+                onSetSleepTimerMinutes = onSetSleepTimerMinutes,
+                onSetSleepAtEndOfChapter = onSetSleepAtEndOfChapter,
+                onClose = { isAudiobookPlayerExpanded = false }
             )
         }
     }
