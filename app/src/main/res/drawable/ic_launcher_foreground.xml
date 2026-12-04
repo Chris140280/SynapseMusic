@@ -6,114 +6,191 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Soundwave frequency arcs (Left & Right) -->
+    <!-- Equalizer Spectrum Bars (Left Side) -->
+    <!-- Bar 1 (Outer Left Wave) -->
     <path
-        android:pathData="M 33,46 C 30,50 30,58 33,62"
-        android:strokeWidth="2.5"
+        android:pathData="M 22,48 L 22,60"
+        android:strokeWidth="3.5"
         android:strokeLineCap="round"
         android:strokeColor="#60D5FA" />
-    <path
-        android:pathData="M 27,41 C 22,48 22,60 27,67"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:strokeColor="#3060D5FA" />
 
+    <!-- Bar 2 (Mid-Left Wave) -->
     <path
-        android:pathData="M 75,46 C 78,50 78,58 75,62"
-        android:strokeWidth="2.5"
-        android:strokeLineCap="round"
-        android:strokeColor="#FFD700" />
-    <path
-        android:pathData="M 81,41 C 86,48 86,60 81,67"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:strokeColor="#30FFD700" />
-
-    <!-- Synapse Neural Connection Lines -->
-    <path
-        android:pathData="M 44,65 L 64,57"
-        android:strokeWidth="1.5"
-        android:strokeColor="#459D85FF" />
-    <path
-        android:pathData="M 44,40 L 64,65"
-        android:strokeWidth="1"
-        android:strokeColor="#3060D5FA" />
-
-    <!-- Music Note Beam (Top Bar with gradient) -->
-    <path
-        android:pathData="M 42,34 L 66,28 L 66,35 L 42,41 Z">
-        <aapt:attr name="android:fillColor">
+        android:pathData="M 29,40 L 29,68"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
             <gradient
-                android:startX="42"
-                android:startY="34"
-                android:endX="66"
-                android:endY="28"
+                android:startX="29"
+                android:startY="40"
+                android:endX="29"
+                android:endY="68"
                 android:type="linear">
-                <item android:color="#9D85FF" android:offset="0.0" />
-                <item android:color="#60D5FA" android:offset="0.6" />
-                <item android:color="#FFD700" android:offset="1.0" />
+                <item android:color="#60D5FA" android:offset="0.0" />
+                <item android:color="#9D85FF" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Left Note Stem -->
+    <!-- Bar 3 (Inner Left Wave) -->
     <path
-        android:pathData="M 42,36 L 42,65"
+        android:pathData="M 36,44 L 36,64"
         android:strokeWidth="3.5"
         android:strokeLineCap="round"
         android:strokeColor="#9D85FF" />
 
-    <!-- Right Note Stem -->
+    <!-- Audio Wave Pulse Arcs (Right Side) -->
+    <!-- Inner Arc -->
     <path
-        android:pathData="M 64,30 L 64,58"
+        android:pathData="M 79,42 A 20,20 0 0,1 79,66"
         android:strokeWidth="3.5"
-        android:strokeLineCap="round"
-        android:strokeColor="#60D5FA" />
-
-    <!-- Left Note Head (Synapse Node 1) -->
-    <path
-        android:pathData="M 41,65 C 41,69.5 37,73 32,73 C 27,73 23,69.5 23,65 C 23,60.5 27,57 32,57 C 37,57 41,60.5 41,65 Z">
-        <aapt:attr name="android:fillColor">
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
             <gradient
-                android:startX="23"
-                android:startY="57"
-                android:endX="41"
-                android:endY="73"
-                android:type="linear">
-                <item android:color="#9D85FF" android:offset="0.0" />
-                <item android:color="#673AB7" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Left Node Glow Center -->
-    <path
-        android:pathData="M 32,65 m -3,0 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0"
-        android:fillColor="#E0D6FF" />
-
-    <!-- Right Note Head (Synapse Node 2) -->
-    <path
-        android:pathData="M 63,58 C 63,62.5 59,66 54,66 C 49,66 45,62.5 45,58 C 45,53.5 49,50 54,50 C 59,50 63,53.5 63,58 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="45"
-                android:startY="50"
-                android:endX="63"
+                android:startX="79"
+                android:startY="42"
+                android:endX="79"
                 android:endY="66"
                 android:type="linear">
-                <item android:color="#60D5FA" android:offset="0.0" />
-                <item android:color="#0097A7" android:offset="1.0" />
+                <item android:color="#9D85FF" android:offset="0.0" />
+                <item android:color="#60D5FA" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Right Node Glow Center -->
+    <!-- Outer Arc -->
     <path
-        android:pathData="M 54,58 m -3,0 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0"
-        android:fillColor="#E0F7FA" />
+        android:pathData="M 85,36 A 28,28 0 0,1 85,72"
+        android:strokeWidth="3"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="85"
+                android:startY="36"
+                android:endX="85"
+                android:endY="72"
+                android:type="linear">
+                <item android:color="#FFD700" android:offset="0.0" />
+                <item android:color="#60D5FA" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-    <!-- Hi-Res Gold Accent Spark / Synapse Core Junction -->
+    <!-- Main Musical Note Bodies (Gradient Fills) -->
+    <!-- Left Note Head (Circle at 44,65 r=7) -->
     <path
-        android:pathData="M 65,29 m -2.5,0 a 2.5,2.5 0 1,0 5,0 a 2.5,2.5 0 1,0 -5,0"
-        android:fillColor="#FFD700" />
+        android:pathData="M 44,58 C 47.866,58 51,61.134 51,65 C 51,68.866 47.866,72 44,72 C 40.134,72 37,68.866 37,65 C 37,61.134 40.134,58 44,58 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="37"
+                android:startY="58"
+                android:endX="51"
+                android:endY="72"
+                android:type="linear">
+                <item android:color="#9D85FF" android:offset="0.0" />
+                <item android:color="#60D5FA" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Right Note Head (Circle at 66,57 r=7) -->
+    <path
+        android:pathData="M 66,50 C 69.866,50 73,53.134 73,57 C 73,60.866 69.866,64 66,64 C 62.134,64 59,60.866 59,57 C 59,53.134 62.134,50 66,50 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="59"
+                android:startY="50"
+                android:endX="73"
+                android:endY="64"
+                android:type="linear">
+                <item android:color="#8B5CF6" android:offset="0.0" />
+                <item android:color="#EC4899" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Left Stem -->
+    <path
+        android:pathData="M 47.5,29 H 51 V 65 H 47.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="47.5"
+                android:startY="29"
+                android:endX="51"
+                android:endY="65"
+                android:type="linear">
+                <item android:color="#A855F7" android:offset="0.0" />
+                <item android:color="#9D85FF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Right Stem -->
+    <path
+        android:pathData="M 69.5,22 H 73 V 57 H 69.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="69.5"
+                android:startY="22"
+                android:endX="73"
+                android:endY="57"
+                android:type="linear">
+                <item android:color="#EC4899" android:offset="0.0" />
+                <item android:color="#8B5CF6" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top Connecting Beam 1 -->
+    <path
+        android:pathData="M 47.5,29 L 73,22 V 28 L 47.5,35 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="47.5"
+                android:startY="22"
+                android:endX="73"
+                android:endY="35"
+                android:type="linear">
+                <item android:color="#A855F7" android:offset="0.0" />
+                <item android:color="#EC4899" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Second Beam 2 -->
+    <path
+        android:pathData="M 47.5,38 L 73,31 V 36 L 47.5,43 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="47.5"
+                android:startY="31"
+                android:endX="73"
+                android:endY="43"
+                android:type="linear">
+                <item android:color="#9D85FF" android:offset="0.0" />
+                <item android:color="#EC4899" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Beam Gloss Highlight Line -->
+    <path
+        android:pathData="M 47.5,29 L 73,22 L 73,23.5 L 47.5,30.5 Z"
+        android:fillColor="#80FFFFFF" />
+
+    <!-- Central Glowing Play Triangle Badge -->
+    <path
+        android:pathData="M 54,43.5 C 54,42.4 55.2,41.7 56.1,42.3 L 65.6,48.3 C 66.5,48.9 66.5,50.3 65.6,50.9 L 56.1,56.9 C 55.2,57.5 54,56.8 54,55.7 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="42"
+                android:endX="66"
+                android:endY="58"
+                android:type="linear">
+                <item android:color="#FFD700" android:offset="0.0" />
+                <item android:color="#FFA000" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
