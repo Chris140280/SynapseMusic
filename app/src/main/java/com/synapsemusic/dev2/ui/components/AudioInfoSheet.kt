@@ -10,7 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -19,7 +18,9 @@ import androidx.compose.ui.unit.sp
 import com.synapsemusic.dev2.model.AudioRoute
 import com.synapsemusic.dev2.model.Track
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
-import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.SynapseSurface
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseSheetContainerColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,7 +31,7 @@ fun AudioInfoSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = SynapseSurfaceVariant,
+        containerColor = synapseSheetContainerColor(),
         tonalElevation = 8.dp
     ) {
         Column(
@@ -55,7 +56,7 @@ fun AudioInfoSheet(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Audio-Informationen",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -65,7 +66,7 @@ fun AudioInfoSheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Schließen",
-                        tint = Color.Gray
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -75,7 +76,8 @@ fun AudioInfoSheet(
             // Track summary card
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFF14141E),
+                color = SynapseSurface,
+                border = synapseGlassBorder(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -85,7 +87,7 @@ fun AudioInfoSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = track.title,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -93,7 +95,7 @@ fun AudioInfoSheet(
                         )
                         Text(
                             text = "${track.artist} — ${track.album}",
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -223,13 +225,13 @@ private fun AudioInfoRow(
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .background(Color(0xFF242434), RoundedCornerShape(8.dp)),
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color.LightGray,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -239,12 +241,12 @@ private fun AudioInfoRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
             )
             Text(
                 text = value,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,

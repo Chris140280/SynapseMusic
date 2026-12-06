@@ -25,7 +25,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.synapsemusic.dev2.model.Track
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
-import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.SynapseSurface
+import com.synapsemusic.dev2.ui.theme.synapseSheetContainerColor
 
 @Composable
 fun EditTagsDialog(
@@ -50,12 +51,12 @@ fun EditTagsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SynapseSurfaceVariant,
+        containerColor = synapseSheetContainerColor(),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(imageVector = Icons.Default.Edit, contentDescription = null, tint = SynapsePrimary)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Audio Tags & Cover bearbeiten", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Audio Tags & Cover bearbeiten", color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -70,7 +71,7 @@ fun EditTagsDialog(
                     modifier = Modifier
                         .size(100.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1E1E2A))
+                        .background(SynapseSurface)
                         .clickable { imagePickerLauncher.launch("image/*") },
                     contentAlignment = Alignment.Center
                 ) {
@@ -187,12 +188,12 @@ fun EditTagsDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text("Speichern", fontWeight = FontWeight.Bold, color = Color.Black)
+                Text("Speichern", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = Color.Gray)
+                Text("Abbrechen", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

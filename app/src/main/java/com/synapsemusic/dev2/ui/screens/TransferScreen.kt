@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.synapsemusic.dev2.network.*
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
+import com.synapsemusic.dev2.ui.theme.SynapseSurface
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
 
 enum class TransferTab(val title: String) {
     WIFI("Wi-Fi Web Import"),
@@ -68,7 +70,8 @@ fun TransferScreen(
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) SynapsePrimary else SynapseSurfaceVariant,
-                    contentColor = if (isSelected) Color.Black else Color.White,
+                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    border = synapseGlassBorder(isSelected = isSelected),
                     modifier = Modifier
                         .weight(1f)
                         .clickable { activeTab = tab }
@@ -106,7 +109,7 @@ fun TransferScreen(
                 text = "Wi-Fi Browser-Import",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -114,7 +117,7 @@ fun TransferScreen(
             Text(
                 text = "Übertrage Musikalben kabellos von deinem PC oder Mac direkt im Webbrowser.",
                 fontSize = 13.sp,
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
 
@@ -123,7 +126,8 @@ fun TransferScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = SynapseSurfaceVariant
+                color = SynapseSurfaceVariant,
+                border = synapseGlassBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
@@ -153,7 +157,7 @@ fun TransferScreen(
 
                             Text(
                                 text = "Öffne im Browser deines Computers:",
-                                color = Color.LightGray,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
 
@@ -162,7 +166,7 @@ fun TransferScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFF15151E), RoundedCornerShape(10.dp))
+                                    .background(SynapseSurface, RoundedCornerShape(10.dp))
                                     .border(1.dp, SynapsePrimary.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -184,7 +188,7 @@ fun TransferScreen(
                                     Icon(
                                         imageVector = Icons.Default.ContentCopy,
                                         contentDescription = "URL kopieren",
-                                        tint = Color.White
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -200,7 +204,7 @@ fun TransferScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "Server gestoppt",
-                                    color = Color.Gray,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp
                                 )
@@ -208,7 +212,7 @@ fun TransferScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = "Tippe unten auf 'Server starten', um den lokalen Import freizugeben.",
-                                color = Color.LightGray,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center
                             )
@@ -269,7 +273,7 @@ fun TransferScreen(
                 text = "SMB / NFS Netzwerspeicher",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -277,7 +281,7 @@ fun TransferScreen(
             Text(
                 text = "Importiere Musikalben direkt von deiner NAS, deinem Windows Share oder NFS Server.",
                 fontSize = 13.sp,
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
 
@@ -292,8 +296,8 @@ fun TransferScreen(
                     val isSelected = selectedProtocol == proto
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) SynapsePrimary.copy(alpha = 0.25f) else Color(0xFF22222E),
-                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, SynapsePrimary) else null,
+                        color = if (isSelected) SynapsePrimary.copy(alpha = 0.25f) else SynapseSurfaceVariant,
+                        border = synapseGlassBorder(isSelected = isSelected),
                         modifier = Modifier
                             .weight(1f)
                             .clickable { selectedProtocol = proto }
@@ -306,7 +310,7 @@ fun TransferScreen(
                                 text = proto.displayName,
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -404,6 +408,7 @@ fun TransferScreen(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = SynapseSurfaceVariant,
+                        border = synapseGlassBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -414,7 +419,7 @@ fun TransferScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = "Verbinde mit ${networkImportState.server}…",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 13.sp
                             )
                         }
@@ -424,6 +429,7 @@ fun TransferScreen(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = SynapseSurfaceVariant,
+                        border = synapseGlassBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -441,7 +447,7 @@ fun TransferScreen(
                                 )
                                 Text(
                                     text = networkImportState.currentFileName,
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 13.sp
                                 )
                             }
@@ -451,18 +457,19 @@ fun TransferScreen(
                 is NetworkImportState.Done -> {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF1B382B),
+                        color = Color(0xFF10B981).copy(alpha = 0.18f),
+                        border = synapseGlassBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF4CAF50))
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981))
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = "Import erfolgreich! ${networkImportState.importedCount} Titel übertragen.",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -472,18 +479,19 @@ fun TransferScreen(
                 is NetworkImportState.Error -> {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF3B1E1E),
+                        color = Color(0xFFEF4444).copy(alpha = 0.18f),
+                        border = synapseGlassBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFEF5350))
+                            Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFEF4444))
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = networkImportState.message,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 13.sp
                             )
                         }
@@ -513,13 +521,13 @@ fun TransferScreen(
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Icon(Icons.Default.CloudDownload, contentDescription = null)
+                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "${selectedProtocol.name} Import starten",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }

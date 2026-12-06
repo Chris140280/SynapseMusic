@@ -30,12 +30,14 @@ import com.synapsemusic.dev2.model.AudiobookChapter
 import com.synapsemusic.dev2.model.ChapterSortOrder
 import com.synapsemusic.dev2.model.ChapterSorter
 import com.synapsemusic.dev2.ui.components.AudioRouteChip
-import com.synapsemusic.dev2.ui.theme.SynapseBackground
+import com.synapsemusic.dev2.ui.theme.SynapseAmbientBackground
 import com.synapsemusic.dev2.ui.theme.SynapseOnBackground
 import com.synapsemusic.dev2.ui.theme.SynapseOnSurface
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
 import com.synapsemusic.dev2.ui.theme.SynapseSurface
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseSheetContainerColor
 
 private val PLAYBACK_SPEEDS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
 
@@ -95,16 +97,15 @@ fun AudiobookPlayerScreen(
         ChapterSorter.calculateProgress(chapters, safeIndex, currentPositionMs)
     }
 
-    Box(
+    SynapseAmbientBackground(
         modifier = modifier
-            .fillMaxSize()
-            .background(SynapseBackground)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top Header
@@ -156,7 +157,7 @@ fun AudiobookPlayerScreen(
                 modifier = Modifier
                     .size(230.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF202028)),
+                    .background(SynapseSurfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 if (!audiobook.coverUriString.isNullOrBlank() && !coverFailed) {
@@ -207,7 +208,8 @@ fun AudiobookPlayerScreen(
             Surface(
                 onClick = { showChaptersSheet = true },
                 shape = RoundedCornerShape(14.dp),
-                color = SynapseSurfaceVariant
+                color = SynapseSurfaceVariant,
+                border = synapseGlassBorder()
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -366,7 +368,7 @@ fun AudiobookPlayerScreen(
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = SynapsePrimary,
-                        contentColor = Color.Black
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(
@@ -477,7 +479,7 @@ fun AudiobookPlayerScreen(
     if (showChaptersSheet) {
         ModalBottomSheet(
             onDismissRequest = { showChaptersSheet = false },
-            containerColor = SynapseSurfaceVariant
+            containerColor = synapseSheetContainerColor()
         ) {
             Column(
                 modifier = Modifier
@@ -492,7 +494,7 @@ fun AudiobookPlayerScreen(
                 ) {
                     Text(
                         text = "Kapitel (${chapters.size})",
-                        color = Color.White,
+                        color = SynapseOnSurface,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -512,7 +514,7 @@ fun AudiobookPlayerScreen(
                         DropdownMenu(
                             expanded = showSortDropdown,
                             onDismissRequest = { showSortDropdown = false },
-                            modifier = Modifier.background(SynapseSurface)
+                            modifier = Modifier.background(synapseSheetContainerColor())
                         ) {
                             ChapterSortOrder.entries.forEach { order ->
                                 DropdownMenuItem(
@@ -547,7 +549,8 @@ fun AudiobookPlayerScreen(
                                 onSelectChapter(idx)
                             },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isCurrent) Color(0xFF2B2544) else SynapseSurface
+                            color = if (isCurrent) SynapsePrimary.copy(alpha = 0.16f) else SynapseSurface,
+                            border = synapseGlassBorder(isSelected = isCurrent)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -597,7 +600,7 @@ fun AudiobookPlayerScreen(
     if (showSpeedSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSpeedSheet = false },
-            containerColor = SynapseSurfaceVariant
+            containerColor = synapseSheetContainerColor()
         ) {
             Column(
                 modifier = Modifier
@@ -607,7 +610,7 @@ fun AudiobookPlayerScreen(
             ) {
                 Text(
                     text = "Wiedergabegeschwindigkeit",
-                    color = Color.White,
+                    color = SynapseOnSurface,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -633,9 +636,9 @@ fun AudiobookPlayerScreen(
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = SynapsePrimary,
-                                selectedLabelColor = Color.Black,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                                 containerColor = SynapseSurface,
-                                labelColor = Color.LightGray
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
                             modifier = Modifier.weight(1f)
                         )
@@ -649,7 +652,7 @@ fun AudiobookPlayerScreen(
     if (showSleepSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSleepSheet = false },
-            containerColor = SynapseSurfaceVariant
+            containerColor = synapseSheetContainerColor()
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -660,7 +663,7 @@ fun AudiobookPlayerScreen(
             ) {
                 Text(
                     text = "Sleep-Timer",
-                    color = Color.White,
+                    color = SynapseOnSurface,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -674,6 +677,7 @@ fun AudiobookPlayerScreen(
                         },
                         shape = RoundedCornerShape(12.dp),
                         color = SynapseSurface,
+                        border = synapseGlassBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -691,7 +695,8 @@ fun AudiobookPlayerScreen(
                         showSleepSheet = false
                     },
                     shape = RoundedCornerShape(12.dp),
-                    color = if (sleepAtEndOfChapter) Color(0xFF2B2544) else SynapseSurface,
+                    color = if (sleepAtEndOfChapter) SynapsePrimary.copy(alpha = 0.16f) else SynapseSurface,
+                    border = synapseGlassBorder(isSelected = sleepAtEndOfChapter),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(

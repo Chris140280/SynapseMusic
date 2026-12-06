@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -20,9 +19,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.synapsemusic.dev2.model.MusicFolder
@@ -32,8 +34,11 @@ import com.synapsemusic.dev2.ui.components.FolderItemRow
 import com.synapsemusic.dev2.ui.components.ParametricEqPanel
 import com.synapsemusic.dev2.ui.theme.AppColorTheme
 import com.synapsemusic.dev2.ui.theme.AppThemeMode
+import com.synapsemusic.dev2.ui.theme.LocalSynapseThemeStyle
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseGlassDividerColor
 
 @Composable
 fun SettingsScreen(
@@ -109,9 +114,13 @@ fun SettingsScreen(
             modifier = Modifier.padding(vertical = 8.dp)
         )
 
+        val themeStyle = LocalSynapseThemeStyle.current
+
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(14.dp),
             color = SynapseSurfaceVariant,
+            border = synapseGlassBorder(),
+            tonalElevation = if (themeStyle.isGlass) 0.dp else 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
@@ -122,16 +131,21 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+
+                val standardModes = listOf(AppThemeMode.DARK, AppThemeMode.LIGHT, AppThemeMode.SYSTEM)
+                val glassModes = listOf(AppThemeMode.DARK_GLASS, AppThemeMode.LIGHT_GLASS)
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AppThemeMode.entries.forEach { mode ->
+                    standardModes.forEach { mode ->
                         val isSelected = themeMode == mode
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = if (isSelected) SynapsePrimary else MaterialTheme.colorScheme.surfaceVariant,
+                            color = if (isSelected) SynapsePrimary else MaterialTheme.colorScheme.surface,
                             contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            border = synapseGlassBorder(isSelected = isSelected),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { onThemeModeSelect(mode) }
@@ -143,7 +157,47 @@ fun SettingsScreen(
                                 Text(
                                     text = mode.title,
                                     fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    glassModes.forEach { mode ->
+                        val isSelected = themeMode == mode
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) SynapsePrimary else MaterialTheme.colorScheme.surface,
+                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            border = synapseGlassBorder(isSelected = isSelected),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onThemeModeSelect(mode) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = mode.title,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -152,30 +206,49 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
-                    text = "Akzentfarbe & Thema",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Akzentfarbe & Thema",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "${AppColorTheme.entries.size} Themes",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
 
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                LazyHorizontalGrid(
+                    rows = GridCells.Fixed(2),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(138.dp)
                 ) {
                     items(AppColorTheme.entries) { theme ->
                         val isSelected = colorTheme == theme
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) theme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant,
-                            border = if (isSelected) BorderStroke(2.dp, theme.primary) else null,
+                            color = if (isSelected) theme.primary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface,
+                            border = if (isSelected) BorderStroke(2.dp, theme.primary) else synapseGlassBorder(),
                             modifier = Modifier
-                                .width(110.dp)
+                                .width(114.dp)
                                 .clickable { onColorThemeSelect(theme) }
                         ) {
                             Column(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -198,7 +271,8 @@ fun SettingsScreen(
                                     fontSize = 11.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -265,6 +339,7 @@ fun SettingsScreen(
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = SynapseSurfaceVariant,
+                border = synapseGlassBorder(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -332,6 +407,7 @@ fun SettingsScreen(
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = SynapseSurfaceVariant,
+                border = synapseGlassBorder(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -445,6 +521,7 @@ fun SettingsScreen(
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = SynapseSurfaceVariant,
+            border = synapseGlassBorder(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -461,7 +538,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(color = Color(0xFF2C2C3C))
+                HorizontalDivider(color = synapseGlassDividerColor())
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -489,7 +566,7 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(color = Color(0xFF2C2C3C))
+                HorizontalDivider(color = synapseGlassDividerColor())
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -512,11 +589,11 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Default.VerifiedUser,
                         contentDescription = null,
-                        tint = Color.LightGray
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(color = Color(0xFF2C2C3C))
+                HorizontalDivider(color = synapseGlassDividerColor())
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -559,6 +636,7 @@ fun SettingToggleItem(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = SynapseSurfaceVariant,
+        border = synapseGlassBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)

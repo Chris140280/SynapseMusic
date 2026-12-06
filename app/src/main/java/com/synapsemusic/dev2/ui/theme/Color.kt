@@ -17,6 +17,20 @@ val SynapseBackgroundDark = Color(0xFF0F0F14)
 val SynapseSurfaceDark = Color(0xFF1A1A24)
 val SynapseSurfaceVariantDark = Color(0xFF262636)
 
+// Static light palette constants
+val SynapseBackgroundLight = Color(0xFFF6F7FB)
+val SynapseSurfaceLight = Color(0xFFFFFFFF)
+val SynapseSurfaceVariantLight = Color(0xFFECEFF6)
+
+// Static glass palette constants
+val SynapseBackgroundDarkGlass = Color(0xFF070913)
+val SynapseSurfaceDarkGlass = Color(0x9E14192E)
+val SynapseSurfaceVariantDarkGlass = Color(0x8A1E2542)
+
+val SynapseBackgroundLightGlass = Color(0xFFEEF3FC)
+val SynapseSurfaceLightGlass = Color(0xADFFFFFF)
+val SynapseSurfaceVariantLightGlass = Color(0x99FFFFFF)
+
 // Theme-aware colors — always use these inside @Composable contexts
 val SynapseBackground: Color
     @Composable
@@ -38,6 +52,10 @@ val SynapseSecondary: Color
     @Composable
     get() = MaterialTheme.colorScheme.secondary
 
+val SynapseOnPrimary: Color
+    @Composable
+    get() = MaterialTheme.colorScheme.onPrimary
+
 val SynapseOnBackground: Color
     @Composable
     get() = MaterialTheme.colorScheme.onBackground
@@ -45,6 +63,10 @@ val SynapseOnBackground: Color
 val SynapseOnSurface: Color
     @Composable
     get() = MaterialTheme.colorScheme.onSurface
+
+val SynapseOnSurfaceVariant: Color
+    @Composable
+    get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 val SynapseHiResGold = Color(0xFFFFD700)
 val SynapseLosslessBlue = Color(0xFF38BDF8)

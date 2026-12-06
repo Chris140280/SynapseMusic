@@ -29,7 +29,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.synapsemusic.dev2.model.MusicFolder
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
+import com.synapsemusic.dev2.ui.theme.SynapseSurface
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseSheetContainerColor
 
 @Composable
 fun ManageFoldersDialog(
@@ -57,7 +60,8 @@ fun ManageFoldersDialog(
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.85f)
                 .clip(RoundedCornerShape(20.dp)),
-            color = Color(0xFF181822),
+            color = synapseSheetContainerColor(),
+            border = synapseGlassBorder(),
             shape = RoundedCornerShape(20.dp)
         ) {
             Column(
@@ -83,14 +87,14 @@ fun ManageFoldersDialog(
                             text = "Musikordner auswählen",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     IconButton(onClick = onDismissRequest) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Schließen",
-                            tint = Color.Gray
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -100,7 +104,7 @@ fun ManageFoldersDialog(
                 Text(
                     text = "Wähle gezielt Ordner aus, die nach Musik durchsucht werden sollen. Andere Ordner werden ignoriert.",
                     fontSize = 13.sp,
-                    color = Color.LightGray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp
                 )
 
@@ -110,6 +114,7 @@ fun ManageFoldersDialog(
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = SynapseSurfaceVariant,
+                    border = synapseGlassBorder(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onToggleFilterEnabled(!isFilterEnabled) }
@@ -123,13 +128,13 @@ fun ManageFoldersDialog(
                                 text = "Nur ausgewählte Ordner scannen",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = if (isFilterEnabled) "Aktiviert – nur die Ordner unten werden durchsucht"
                                 else "Deaktiviert – gesamter Gerätespeicher wird durchsucht",
                                 fontSize = 12.sp,
-                                color = if (isFilterEnabled) SynapsePrimary else Color.Gray
+                                color = if (isFilterEnabled) SynapsePrimary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Switch(
@@ -181,7 +186,7 @@ fun ManageFoldersDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .background(Color(0xFF20202E), RoundedCornerShape(12.dp))
+                            .background(SynapseSurface, RoundedCornerShape(12.dp))
                             .padding(16.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -189,20 +194,20 @@ fun ManageFoldersDialog(
                             Icon(
                                 imageVector = Icons.Default.Folder,
                                 contentDescription = null,
-                                tint = Color.Gray,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(40.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Noch keine Ordner ausgewählt",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Tippe oben auf „Neuen Ordner hinzufügen“, um deinen Musikordner festzulegen.",
-                                color = Color.Gray,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 12.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
@@ -231,7 +236,7 @@ fun ManageFoldersDialog(
                     onClick = onDismissRequest,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                 ) {
                     Text("Schließen")
                 }
@@ -247,7 +252,8 @@ fun FolderItemRow(
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = Color(0xFF222230),
+        color = SynapseSurfaceVariant,
+        border = synapseGlassBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -266,7 +272,7 @@ fun FolderItemRow(
                     text = folder.displayName,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -274,7 +280,7 @@ fun FolderItemRow(
                     Text(
                         text = folder.resolvedPath,
                         fontSize = 11.sp,
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

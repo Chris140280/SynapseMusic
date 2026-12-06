@@ -34,12 +34,14 @@ import com.synapsemusic.dev2.model.Audiobook
 import com.synapsemusic.dev2.model.AudiobookChapter
 import com.synapsemusic.dev2.model.ChapterSortOrder
 import com.synapsemusic.dev2.model.ChapterSorter
-import com.synapsemusic.dev2.ui.theme.SynapseBackground
+import com.synapsemusic.dev2.ui.theme.LocalSynapseThemeStyle
 import com.synapsemusic.dev2.ui.theme.SynapseOnBackground
 import com.synapsemusic.dev2.ui.theme.SynapseOnSurface
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
 import com.synapsemusic.dev2.ui.theme.SynapseSurface
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseSheetContainerColor
 
 private enum class AudiobookLibrarySort(val label: String) {
     RECENT("Zuletzt gehört"),
@@ -109,7 +111,6 @@ fun AudiobookScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(SynapseBackground)
     ) {
         if (selectedBook != null) {
             AudiobookDetailView(
@@ -211,13 +212,13 @@ fun AudiobookScreen(
                         Icon(
                             imageVector = Icons.Default.CreateNewFolder,
                             contentDescription = null,
-                            tint = Color.Black,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Ordner importieren",
-                            color = Color.Black,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             maxLines = 1
@@ -310,7 +311,7 @@ fun AudiobookScreen(
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = SynapsePrimary,
-                        unfocusedBorderColor = Color(0xFF303040),
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                         focusedContainerColor = SynapseSurface,
                         unfocusedContainerColor = SynapseSurface
                     ),
@@ -337,9 +338,9 @@ fun AudiobookScreen(
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = SynapsePrimary,
-                                selectedLabelColor = Color.Black,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                                 containerColor = SynapseSurfaceVariant,
-                                labelColor = Color.LightGray
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
                             shape = RoundedCornerShape(12.dp)
                         )
@@ -430,12 +431,14 @@ private fun AudiobookCard(
     onPlayClick: () -> Unit
 ) {
     var coverFailed by remember(book.coverUriString) { mutableStateOf(false) }
+    val isGlass = LocalSynapseThemeStyle.current.isGlass
 
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (isActiveBook) Color(0xFF221E36) else SynapseSurfaceVariant,
-        tonalElevation = 2.dp,
+        color = if (isActiveBook) SynapsePrimary.copy(alpha = 0.16f) else SynapseSurfaceVariant,
+        border = synapseGlassBorder(isSelected = isActiveBook),
+        tonalElevation = if (isGlass) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -448,7 +451,7 @@ private fun AudiobookCard(
                 modifier = Modifier
                     .size(68.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF14141E)),
+                    .background(SynapseSurface),
                 contentAlignment = Alignment.Center
             ) {
                 if (!book.coverUriString.isNullOrBlank() && !coverFailed) {
@@ -483,7 +486,7 @@ private fun AudiobookCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = book.author,
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -498,7 +501,7 @@ private fun AudiobookCard(
                 val durationText = formatDurationLong(book.totalDurationMs)
                 Text(
                     text = "$chapterText • $durationText",
-                    color = Color.LightGray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp
                 )
             }
@@ -509,7 +512,7 @@ private fun AudiobookCard(
                 onClick = onPlayClick,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = SynapsePrimary,
-                    contentColor = Color.Black
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 modifier = Modifier.size(42.dp)
             ) {
@@ -604,6 +607,7 @@ private fun AudiobookDetailView(
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = SynapseSurfaceVariant,
+            border = synapseGlassBorder(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
@@ -612,7 +616,7 @@ private fun AudiobookDetailView(
                         modifier = Modifier
                             .size(84.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF14141E)),
+                            .background(SynapseSurface),
                         contentAlignment = Alignment.Center
                     ) {
                         if (!book.coverUriString.isNullOrBlank() && !coverFailed) {
@@ -647,7 +651,7 @@ private fun AudiobookDetailView(
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = book.author,
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -655,7 +659,7 @@ private fun AudiobookDetailView(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "${chapters.size} Kapitel • ${formatDurationLong(totalMs)}",
-                            color = Color.LightGray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp
                         )
                     }
@@ -666,7 +670,7 @@ private fun AudiobookDetailView(
                 LinearProgressIndicator(
                     progress = { progressFraction },
                     color = SynapsePrimary,
-                    trackColor = Color(0x33FFFFFF),
+                    trackColor = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
@@ -687,7 +691,7 @@ private fun AudiobookDetailView(
                     )
                     Text(
                         text = "Verbleibend: ${formatDurationLong((totalMs - elapsedMs).coerceAtLeast(0L))}",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp
                     )
                 }
@@ -704,7 +708,7 @@ private fun AudiobookDetailView(
                         Icon(
                             imageVector = if (isBookActive && isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = null,
-                            tint = Color.Black
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         val label = when {
@@ -712,7 +716,7 @@ private fun AudiobookDetailView(
                             book.lastPlayedAt > 0L -> "Fortsetzen"
                             else -> "Abspielen"
                         }
-                        Text(label, color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text(label, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
                     }
 
                     if (isBookActive) {
@@ -820,7 +824,8 @@ private fun AudiobookDetailView(
                 Surface(
                     onClick = { onChapterClick(index) },
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isCurrent) Color(0xFF241F3A) else SynapseSurface,
+                    color = if (isCurrent) SynapsePrimary.copy(alpha = 0.16f) else SynapseSurface,
+                    border = synapseGlassBorder(isSelected = isCurrent),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -835,7 +840,7 @@ private fun AudiobookDetailView(
                                 .clip(CircleShape)
                                 .background(
                                     if (isCurrent) SynapsePrimary.copy(alpha = 0.2f)
-                                    else Color(0x1AFFFFFF)
+                                    else MaterialTheme.colorScheme.surfaceVariant
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -849,7 +854,7 @@ private fun AudiobookDetailView(
                             } else {
                                 Text(
                                     text = "${index + 1}",
-                                    color = if (isCurrent) SynapsePrimary else Color.Gray,
+                                    color = if (isCurrent) SynapsePrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -879,7 +884,7 @@ private fun AudiobookDetailView(
                             }
                             Text(
                                 text = metaLine,
-                                color = Color.Gray,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -892,7 +897,7 @@ private fun AudiobookDetailView(
                             Icon(
                                 imageVector = if (chapter.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                 contentDescription = if (chapter.isCompleted) "Kapitel als ungehört markieren" else "Kapitel als gehört markieren",
-                                tint = if (chapter.isCompleted) SynapsePrimary else Color.DarkGray,
+                                tint = if (chapter.isCompleted) SynapsePrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -917,12 +922,12 @@ private fun AudiobookDetailView(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            containerColor = SynapseSurfaceVariant,
-            title = { Text("Hörbuch entfernen?", color = Color.White, fontWeight = FontWeight.Bold) },
+            containerColor = synapseSheetContainerColor(),
+            title = { Text("Hörbuch entfernen?", color = SynapseOnSurface, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     "\"${book.title}\" wird nur aus der Synapse-Hörbuchbibliothek entfernt. Deine lokalen Audiodateien bleiben unverändert.",
-                    color = Color.LightGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
@@ -938,7 +943,7 @@ private fun AudiobookDetailView(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Abbrechen", color = Color.Gray)
+                    Text("Abbrechen", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         )
@@ -956,11 +961,11 @@ private fun ImportAudiobookFilesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SynapseSurfaceVariant,
+        containerColor = synapseSheetContainerColor(),
         title = {
             Text(
                 text = "$fileCount ${if (fileCount == 1) "Datei" else "Dateien"} als Hörbuch importieren",
-                color = Color.White,
+                color = SynapseOnSurface,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -968,7 +973,7 @@ private fun ImportAudiobookFilesDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Optional kannst du Buchtitel und Autor festlegen. Leer lassen übernimmt automatisch die Datei-Metadaten.",
-                    color = Color.LightGray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
                 OutlinedTextField(
@@ -997,12 +1002,12 @@ private fun ImportAudiobookFilesDialog(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary)
             ) {
-                Text("Importieren", color = Color.Black, fontWeight = FontWeight.Bold)
+                Text("Importieren", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = Color.Gray)
+                Text("Abbrechen", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -1020,8 +1025,8 @@ private fun EditAudiobookDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SynapseSurfaceVariant,
-        title = { Text("Hörbuch bearbeiten", color = Color.White, fontWeight = FontWeight.Bold) },
+        containerColor = synapseSheetContainerColor(),
+        title = { Text("Hörbuch bearbeiten", color = SynapseOnSurface, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -1046,12 +1051,12 @@ private fun EditAudiobookDialog(
                 enabled = title.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary)
             ) {
-                Text("Speichern", color = Color.Black, fontWeight = FontWeight.Bold)
+                Text("Speichern", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = Color.Gray)
+                Text("Abbrechen", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

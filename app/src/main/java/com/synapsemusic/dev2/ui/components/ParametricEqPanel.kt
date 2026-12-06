@@ -35,9 +35,13 @@ import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
 import com.synapsemusic.dev2.model.ParametricEqDefaults
 import com.synapsemusic.dev2.player.ParametricEqAudioProcessor
+import com.synapsemusic.dev2.ui.theme.LocalSynapseThemeStyle
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
 import com.synapsemusic.dev2.ui.theme.SynapseSecondary
+import com.synapsemusic.dev2.ui.theme.SynapseSurface
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseGlassDividerColor
 import java.util.Locale
 import kotlin.math.ln
 import kotlin.math.pow
@@ -70,6 +74,7 @@ fun ParametricEqPanel(
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = SynapseSurfaceVariant,
+            border = synapseGlassBorder(),
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onToggleEnabled(!config.enabled) }
@@ -90,7 +95,7 @@ fun ParametricEqPanel(
                         text = "Parametrischer 5-Band EQ",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = if (config.enabled) {
@@ -99,7 +104,7 @@ fun ParametricEqPanel(
                             "Deaktiviert – unveränderter Bit-Perfect Klang"
                         },
                         fontSize = 12.sp,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Switch(
@@ -118,10 +123,11 @@ fun ParametricEqPanel(
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = SynapseSurfaceVariant,
+                    border = synapseGlassBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        // Live Frequency Response Curve
+                        // Live Frequency Response Graph
                         EqFrequencyResponseGraph(
                             config = config,
                             selectedBandIndex = safeBandIndex,
@@ -141,7 +147,7 @@ fun ParametricEqPanel(
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider(color = Color(0xFF2F2F42))
+                        HorizontalDivider(color = synapseGlassDividerColor())
                         Spacer(modifier = Modifier.height(10.dp))
 
                         // Presets Header & Reset
@@ -154,7 +160,7 @@ fun ParametricEqPanel(
                                 text = "Presets",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             TextButton(
@@ -179,8 +185,9 @@ fun ParametricEqPanel(
                                 val selected = config.selectedPresetIndex == index
                                 Surface(
                                     shape = RoundedCornerShape(18.dp),
-                                    color = if (selected) SynapsePrimary else Color(0xFF2C2C3C),
-                                    contentColor = if (selected) Color.Black else Color.White,
+                                    color = if (selected) SynapsePrimary else SynapseSurface,
+                                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    border = synapseGlassBorder(isSelected = selected),
                                     modifier = Modifier.clickable { onPresetSelect(index) }
                                 ) {
                                     Text(
@@ -237,12 +244,15 @@ private fun EqFrequencyResponseGraph(
 ) {
     val primaryColor = SynapsePrimary
     val secondaryColor = SynapseSecondary
+    val themeStyle = LocalSynapseThemeStyle.current
+    val graphBg = if (themeStyle.isDark) Color(0xFF101320).copy(alpha = 0.85f) else Color(0xFF0F172A).copy(alpha = 0.88f)
+    val graphBorder = if (themeStyle.isGlass) themeStyle.glassBorderTopColor.copy(alpha = 0.35f) else Color(0xFF28283A)
 
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF12121B))
-            .border(1.dp, Color(0xFF28283A), RoundedCornerShape(12.dp))
+            .background(graphBg)
+            .border(1.dp, graphBorder, RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 10.dp)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -415,7 +425,7 @@ private fun PreAmpSection(
                     text = "Pre-Amp (Vorverstärker)",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = if (clippingRisk) {
@@ -424,7 +434,7 @@ private fun PreAmpSection(
                         "Regelt die Eingangsverstärkung vor den 5 EQ-Bändern"
                     },
                     fontSize = 11.sp,
-                    color = if (clippingRisk) Color(0xFFFFD166) else Color.Gray
+                    color = if (clippingRisk) Color(0xFFD97706) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -434,7 +444,7 @@ private fun PreAmpSection(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.height(30.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = Color(0xFF2E2E42),
+                        containerColor = SynapseSurface,
                         contentColor = SynapsePrimary
                     )
                 ) {
@@ -453,7 +463,7 @@ private fun PreAmpSection(
                     text = String.format(Locale.US, "%+.1f dB", preAmpDb),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (preAmpDb != 0f) SynapsePrimary else Color.Gray,
+                    color = if (preAmpDb != 0f) SynapsePrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.width(64.dp)
                 )
             }
@@ -466,7 +476,7 @@ private fun PreAmpSection(
             colors = SliderDefaults.colors(
                 thumbColor = SynapseSecondary,
                 activeTrackColor = SynapseSecondary,
-                inactiveTrackColor = Color(0xFF3C3C4C)
+                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -484,10 +494,10 @@ private fun BandSelectorChip(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) accentColor.copy(alpha = 0.22f) else Color(0xFF181824),
+        color = if (isSelected) accentColor.copy(alpha = 0.22f) else SynapseSurface,
         border = androidx.compose.foundation.BorderStroke(
             width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) accentColor else Color(0xFF2D2D3D)
+            color = if (isSelected) accentColor else MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = modifier
     ) {
@@ -500,12 +510,12 @@ private fun BandSelectorChip(
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(if (band.enabled) accentColor else Color.Gray)
+                        .background(if (band.enabled) accentColor else MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "B${band.index + 1}",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -513,13 +523,13 @@ private fun BandSelectorChip(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = ParametricEqDefaults.formatFrequency(band.frequencyHz),
-                color = Color.LightGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.sp,
                 maxLines = 1
             )
             Text(
                 text = if (!band.enabled) "Aus" else String.format(Locale.US, "%+.1f", band.gainDb),
-                color = if (!band.enabled) Color.Gray else if (band.gainDb != 0f) accentColor else Color.Gray,
+                color = if (!band.enabled) MaterialTheme.colorScheme.onSurfaceVariant else if (band.gainDb != 0f) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -535,7 +545,8 @@ private fun BandEditorSection(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF181824),
+        color = SynapseSurface,
+        border = synapseGlassBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -555,7 +566,7 @@ private fun BandEditorSection(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Band ${band.index + 1} (${band.filterType.label})",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -595,13 +606,13 @@ private fun BandEditorSection(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = accentColor,
                             selectedLabelColor = Color.Black,
-                            containerColor = Color(0xFF252536),
-                            labelColor = Color.LightGray
+                            containerColor = SynapseSurfaceVariant,
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = selected,
-                            borderColor = Color.Transparent,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
                             selectedBorderColor = accentColor
                         ),
                         modifier = Modifier.weight(1f)
@@ -617,10 +628,10 @@ private fun BandEditorSection(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Frequenz", color = Color.Gray, fontSize = 12.sp)
+                Text("Frequenz", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Text(
                     text = ParametricEqDefaults.formatFrequency(band.frequencyHz),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -636,7 +647,7 @@ private fun BandEditorSection(
                 colors = SliderDefaults.colors(
                     thumbColor = accentColor,
                     activeTrackColor = accentColor,
-                    inactiveTrackColor = Color(0xFF343448)
+                    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
                 )
             )
 
@@ -645,10 +656,10 @@ private fun BandEditorSection(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Gain (Pegel)", color = Color.Gray, fontSize = 12.sp)
+                Text("Gain (Pegel)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Text(
                     text = String.format(Locale.US, "%+.1f dB", band.gainDb),
-                    color = if (band.gainDb != 0f) accentColor else Color.White,
+                    color = if (band.gainDb != 0f) accentColor else MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -664,7 +675,7 @@ private fun BandEditorSection(
                 colors = SliderDefaults.colors(
                     thumbColor = accentColor,
                     activeTrackColor = accentColor,
-                    inactiveTrackColor = Color(0xFF343448)
+                    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
                 )
             )
 
@@ -673,10 +684,10 @@ private fun BandEditorSection(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Q-Faktor (Bandbreite)", color = Color.Gray, fontSize = 12.sp)
+                Text("Q-Faktor (Bandbreite)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Text(
                     text = String.format(Locale.US, "Q %.2f", band.qFactor),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -692,7 +703,7 @@ private fun BandEditorSection(
                 colors = SliderDefaults.colors(
                     thumbColor = accentColor,
                     activeTrackColor = accentColor,
-                    inactiveTrackColor = Color(0xFF343448)
+                    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
                 )
             )
         }

@@ -27,11 +27,13 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.synapsemusic.dev2.model.RadioStation
 import com.synapsemusic.dev2.model.Track
-import com.synapsemusic.dev2.ui.theme.SynapseBackground
+import com.synapsemusic.dev2.ui.theme.LocalSynapseThemeStyle
 import com.synapsemusic.dev2.ui.theme.SynapseHiResGold
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
 import com.synapsemusic.dev2.ui.theme.SynapseSurface
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseSheetContainerColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -133,7 +135,6 @@ fun RadioScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(SynapseBackground)
             .padding(horizontal = 16.dp)
     ) {
         Spacer(modifier = Modifier.height(12.dp))
@@ -155,13 +156,13 @@ fun RadioScreen(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Online Radio",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Tausende Web-Radiosender weltweit durchsuchen",
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
             }
@@ -185,11 +186,11 @@ fun RadioScreen(
             placeholder = {
                 Text(
                     text = if (selectedGenre == GENRE_FAVORITES) "In Favoriten suchen..." else "Sender oder Genre suchen...",
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             leadingIcon = {
-                Icon(Icons.Default.Search, contentDescription = "Suchen", tint = Color.Gray)
+                Icon(Icons.Default.Search, contentDescription = "Suchen", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
@@ -197,7 +198,7 @@ fun RadioScreen(
                         searchQuery = ""
                         searchTrigger++
                     }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Löschen", tint = Color.Gray)
+                        Icon(Icons.Default.Clear, contentDescription = "Löschen", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             },
@@ -209,11 +210,11 @@ fun RadioScreen(
             }),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = SynapsePrimary,
-                unfocusedBorderColor = Color(0xFF303040),
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 focusedContainerColor = SynapseSurface,
                 unfocusedContainerColor = SynapseSurface,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface
             ),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
@@ -246,14 +247,14 @@ fun RadioScreen(
                     },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = SynapsePrimary,
-                        selectedLabelColor = Color.Black,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                         containerColor = SynapseSurfaceVariant,
-                        labelColor = Color.LightGray
+                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = isSelected,
-                        borderColor = Color.Transparent,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant,
                         selectedBorderColor = SynapsePrimary
                     ),
                     shape = RoundedCornerShape(12.dp)
@@ -297,7 +298,7 @@ fun RadioScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = errorMessage ?: "Fehler beim Laden",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center
@@ -307,7 +308,7 @@ fun RadioScreen(
                                 onClick = { searchTrigger++ },
                                 colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary)
                             ) {
-                                Text("Erneut versuchen", color = Color.Black)
+                                Text("Erneut versuchen", color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
@@ -397,12 +398,14 @@ private fun RadioStationCard(
     onToggleFavorite: () -> Unit
 ) {
     var faviconLoadFailed by remember(station.favicon) { mutableStateOf(false) }
+    val isGlass = LocalSynapseThemeStyle.current.isGlass
 
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = if (isSelectedStation) Color(0xFF221E36) else SynapseSurfaceVariant,
-        tonalElevation = 2.dp,
+        color = if (isSelectedStation) SynapsePrimary.copy(alpha = 0.16f) else SynapseSurfaceVariant,
+        border = synapseGlassBorder(isSelected = isSelectedStation),
+        tonalElevation = if (isGlass) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -416,7 +419,7 @@ private fun RadioStationCard(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF14141E)),
+                    .background(SynapseSurface),
                 contentAlignment = Alignment.Center
             ) {
                 if (!station.favicon.isNullOrBlank() && !faviconLoadFailed) {
@@ -444,7 +447,7 @@ private fun RadioStationCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = station.name,
-                        color = if (isSelectedStation) SynapsePrimary else Color.White,
+                        color = if (isSelectedStation) SynapsePrimary else MaterialTheme.colorScheme.onSurface,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -491,7 +494,7 @@ private fun RadioStationCard(
 
                 Text(
                     text = subtitle,
-                    color = if (!liveTitle.isNullOrBlank()) SynapsePrimary else Color.Gray,
+                    color = if (!liveTitle.isNullOrBlank()) SynapsePrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -505,7 +508,7 @@ private fun RadioStationCard(
                 Icon(
                     imageVector = if (station.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                     contentDescription = if (station.isFavorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen",
-                    tint = if (station.isFavorite) SynapseHiResGold else Color.Gray,
+                    tint = if (station.isFavorite) SynapseHiResGold else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -528,9 +531,9 @@ private fun AddCustomStationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SynapseSurfaceVariant,
-        titleContentColor = Color.White,
-        textContentColor = Color.LightGray,
+        containerColor = synapseSheetContainerColor(),
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = { Text("Eigenen Sender hinzufügen", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -563,12 +566,12 @@ private fun AddCustomStationDialog(
                 enabled = isValid,
                 colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary)
             ) {
-                Text("Speichern", color = Color.Black)
+                Text("Speichern", color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = Color.Gray)
+                Text("Abbrechen", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

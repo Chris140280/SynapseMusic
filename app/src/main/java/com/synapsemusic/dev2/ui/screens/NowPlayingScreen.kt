@@ -37,10 +37,12 @@ import com.synapsemusic.dev2.ui.components.AudioRouteChip
 import com.synapsemusic.dev2.ui.components.HiResBadge
 import com.synapsemusic.dev2.ui.components.ParametricEqPanel
 import com.synapsemusic.dev2.ui.components.VinylTurntableView
-import com.synapsemusic.dev2.ui.theme.SynapseBackground
+import com.synapsemusic.dev2.ui.theme.SynapseAmbientBackground
 import com.synapsemusic.dev2.ui.theme.SynapseHiResGold
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseSheetContainerColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,16 +77,15 @@ fun NowPlayingScreen(
     var showEqSheet by remember { mutableStateOf(false) }
     var imageFailed by remember(track.albumArtUri) { mutableStateOf(false) }
 
-    Box(
+    SynapseAmbientBackground(
         modifier = modifier
-            .fillMaxSize()
-            .background(SynapseBackground)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header bar
@@ -160,7 +161,7 @@ fun NowPlayingScreen(
                         modifier = Modifier
                             .size(280.dp)
                             .clip(RoundedCornerShape(20.dp))
-                            .background(Color(0xFF202028))
+                            .background(SynapseSurfaceVariant)
                             .clickable { showTurntable = true },
                         contentAlignment = Alignment.Center
                     ) {
@@ -231,7 +232,8 @@ fun NowPlayingScreen(
             Surface(
                 onClick = { showAudioInfoSheet = true },
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0x1EFFFFFF)
+                color = SynapseSurfaceVariant,
+                border = synapseGlassBorder()
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
@@ -251,7 +253,7 @@ fun NowPlayingScreen(
                     }
                     Text(
                         text = specText,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -269,7 +271,7 @@ fun NowPlayingScreen(
             if (showEqSheet) {
                 ModalBottomSheet(
                     onDismissRequest = { showEqSheet = false },
-                    containerColor = SynapseSurfaceVariant
+                    containerColor = synapseSheetContainerColor()
                 ) {
                     Column(
                         modifier = Modifier
@@ -298,6 +300,7 @@ fun NowPlayingScreen(
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = SynapseSurfaceVariant,
+                    border = synapseGlassBorder(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 12.dp)
@@ -423,7 +426,7 @@ fun NowPlayingScreen(
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = SynapsePrimary,
-                        contentColor = Color.Black
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(

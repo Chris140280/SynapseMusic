@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,8 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.synapsemusic.dev2.model.Track
+import com.synapsemusic.dev2.ui.theme.LocalSynapseThemeStyle
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
+import com.synapsemusic.dev2.ui.theme.SynapseSurface
 import com.synapsemusic.dev2.ui.theme.SynapseSurfaceVariant
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
 
 @Composable
 fun MiniPlayer(
@@ -40,6 +42,7 @@ fun MiniPlayer(
     if (track == null) return
 
     var imageFailed by remember(track.albumArtUri) { mutableStateOf(false) }
+    val isGlass = LocalSynapseThemeStyle.current.isGlass
 
     Surface(
         modifier = modifier
@@ -48,8 +51,9 @@ fun MiniPlayer(
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         color = SynapseSurfaceVariant,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp
+        border = synapseGlassBorder(),
+        tonalElevation = if (isGlass) 0.dp else 6.dp,
+        shadowElevation = if (isGlass) 0.dp else 8.dp
     ) {
         Row(
             modifier = Modifier
@@ -61,7 +65,7 @@ fun MiniPlayer(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF14141E)),
+                    .background(SynapseSurface),
                 contentAlignment = Alignment.Center
             ) {
                 if (track.albumArtUri != null && !imageFailed) {
@@ -90,7 +94,7 @@ fun MiniPlayer(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = track.title,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -111,7 +115,7 @@ fun MiniPlayer(
                 }
                 Text(
                     text = subtitle,
-                    color = if (track.isRadio && !liveStreamTitle.isNullOrBlank()) SynapsePrimary else Color.Gray,
+                    color = if (track.isRadio && !liveStreamTitle.isNullOrBlank()) SynapsePrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -131,7 +135,7 @@ fun MiniPlayer(
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (isPlaying) "Pause" else "Play",
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -140,7 +144,7 @@ fun MiniPlayer(
                 Icon(
                     imageVector = Icons.Default.SkipNext,
                     contentDescription = "Next",
-                    tint = Color.White
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

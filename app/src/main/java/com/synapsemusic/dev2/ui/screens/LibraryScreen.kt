@@ -67,8 +67,12 @@ import kotlinx.coroutines.launch
 import com.synapsemusic.dev2.model.Track
 import com.synapsemusic.dev2.ui.components.HiResBadge
 import com.synapsemusic.dev2.ui.components.ManageFoldersDialog
+import com.synapsemusic.dev2.ui.theme.LocalSynapseThemeStyle
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
+import com.synapsemusic.dev2.ui.theme.SynapseSecondary
 import com.synapsemusic.dev2.ui.theme.SynapseSurface
+import com.synapsemusic.dev2.ui.theme.synapseGlassBorder
+import com.synapsemusic.dev2.ui.theme.synapseSheetContainerColor
 
 enum class LibraryTab(val label: String, val icon: ImageVector) {
     TRACKS("Titel", Icons.Default.Audiotrack),
@@ -226,7 +230,9 @@ fun LibraryScreen(
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = SynapsePrimary,
-                    unfocusedBorderColor = Color.DarkGray
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = SynapseSurface,
+                    unfocusedContainerColor = SynapseSurface
                 )
             )
 
@@ -346,13 +352,13 @@ fun LibraryScreen(
                         )
                         Text(
                             text = "Musikbibliothek wird eingelesen…",
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = "Alle Audiodateien auf dem Gerät werden gefunden.",
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 32.dp)
@@ -378,17 +384,17 @@ fun LibraryScreen(
                             imageVector = Icons.Default.FolderOpen,
                             contentDescription = null,
                             modifier = Modifier.size(72.dp),
-                            tint = Color(0xFF555566)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                         Text(
                             text = "Keine Musik gefunden",
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = "Tippe auf den Aktualisieren-Button oben rechts oder auf „Jetzt einlesen“, um deine lokale Musikbibliothek zu scannen.",
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center,
                             lineHeight = 20.sp
@@ -414,7 +420,7 @@ fun LibraryScreen(
                             OutlinedButton(
                                 onClick = onRefresh,
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
@@ -636,12 +642,15 @@ fun AlbumGridCard(
     album: Album,
     onClick: () -> Unit
 ) {
+    val isGlass = LocalSynapseThemeStyle.current.isGlass
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .clickable { onClick() },
-        color = Color(0xFF1E1E28),
+        color = SynapseSurfaceVariant,
+        border = synapseGlassBorder(),
+        tonalElevation = if (isGlass) 0.dp else 2.dp,
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
@@ -650,7 +659,7 @@ fun AlbumGridCard(
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF282836))
+                    .background(SynapseSurface)
             ) {
                 AsyncImage(
                     model = album.albumArtUri,
@@ -668,7 +677,7 @@ fun AlbumGridCard(
                     ) {
                         Text(
                             text = "HI-RES",
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -681,7 +690,7 @@ fun AlbumGridCard(
 
             Text(
                 text = album.title,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -692,7 +701,7 @@ fun AlbumGridCard(
 
             Text(
                 text = album.artist,
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -702,7 +711,7 @@ fun AlbumGridCard(
 
             Text(
                 text = "${album.trackCount} ${if (album.trackCount == 1) "Titel" else "Titel"}",
-                color = SynapsePrimary.copy(alpha = 0.8f),
+                color = SynapsePrimary.copy(alpha = 0.85f),
                 fontSize = 11.sp
             )
         }
@@ -746,12 +755,15 @@ fun ArtistListItem(
     artist: Artist,
     onClick: () -> Unit
 ) {
+    val isGlass = LocalSynapseThemeStyle.current.isGlass
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .clickable { onClick() },
-        color = Color(0xFF1E1E28),
+        color = SynapseSurfaceVariant,
+        border = synapseGlassBorder(),
+        tonalElevation = if (isGlass) 0.dp else 2.dp,
         shape = RoundedCornerShape(10.dp)
     ) {
         Row(
@@ -767,7 +779,7 @@ fun ArtistListItem(
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(
-                            listOf(SynapsePrimary, Color(0xFF00CEC9))
+                            listOf(SynapsePrimary, SynapseSecondary)
                         )
                     ),
                 contentAlignment = Alignment.Center
@@ -775,7 +787,7 @@ fun ArtistListItem(
                 Icon(
                     imageVector = Icons.Default.Person,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -785,7 +797,7 @@ fun ArtistListItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = artist.name,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -794,7 +806,7 @@ fun ArtistListItem(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${artist.albumCount} ${if (artist.albumCount == 1) "Album" else "Alben"} • ${artist.trackCount} Titel",
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
             }
@@ -802,7 +814,7 @@ fun ArtistListItem(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                 contentDescription = null,
-                tint = Color.Gray,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -848,13 +860,15 @@ fun GenreGridCard(
     genre: Genre,
     onClick: () -> Unit
 ) {
+    val isGlass = LocalSynapseThemeStyle.current.isGlass
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable { onClick() }
-            .border(1.dp, SynapsePrimary.copy(alpha = 0.25f), RoundedCornerShape(14.dp)),
-        color = Color(0xFF1E1E28),
+            .clickable { onClick() },
+        color = SynapseSurfaceVariant,
+        border = synapseGlassBorder() ?: androidx.compose.foundation.BorderStroke(1.dp, SynapsePrimary.copy(alpha = 0.25f)),
+        tonalElevation = if (isGlass) 0.dp else 2.dp,
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(
@@ -881,7 +895,7 @@ fun GenreGridCard(
 
             Text(
                 text = genre.name,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -892,7 +906,7 @@ fun GenreGridCard(
 
             Text(
                 text = "${genre.trackCount} Titel • ${genre.albumCount} ${if (genre.albumCount == 1) "Album" else "Alben"}",
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
             )
         }
@@ -947,12 +961,12 @@ private fun AlbumDetailView(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Zurück",
-                    tint = Color.White
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Text(
                 text = "Zurück zu Alben",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -974,7 +988,7 @@ private fun AlbumDetailView(
                         modifier = Modifier
                             .size(170.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF282836))
+                            .background(SynapseSurfaceVariant)
                     ) {
                         AsyncImage(
                             model = album.albumArtUri,
@@ -988,7 +1002,7 @@ private fun AlbumDetailView(
 
                     Text(
                         text = album.title,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -1008,7 +1022,7 @@ private fun AlbumDetailView(
                     Text(
                         text = "${albumTracks.size} Titel • ${formatTotalDuration(totalDurationMs)}" +
                                 if (album.genre.isNotBlank() && album.genre != "Unbekannt") " • ${album.genre}" else "",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )
 
@@ -1060,7 +1074,7 @@ private fun AlbumDetailView(
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                         ) {
                             Icon(Icons.Default.Shuffle, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1078,7 +1092,7 @@ private fun AlbumDetailView(
                             onClick = { showMetadataDialog = true },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CloudDownload,
@@ -1094,7 +1108,7 @@ private fun AlbumDetailView(
                             onClick = { coverPickerLauncher.launch("image/*") },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Image,
@@ -1108,7 +1122,7 @@ private fun AlbumDetailView(
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = Color.DarkGray.copy(alpha = 0.5f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
             }
 
@@ -1132,7 +1146,7 @@ private fun AlbumDetailView(
                     ) {
                         Text(
                             text = (track.trackNumber.takeIf { it > 0 } ?: (index + 1)).toString(),
-                            color = if (isCurrent) SynapsePrimary else Color.Gray,
+                            color = if (isCurrent) SynapsePrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.width(28.dp)
@@ -1141,7 +1155,7 @@ private fun AlbumDetailView(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = track.title,
-                                color = if (isCurrent) SynapsePrimary else Color.White,
+                                color = if (isCurrent) SynapsePrimary else MaterialTheme.colorScheme.onBackground,
                                 fontSize = 15.sp,
                                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
@@ -1151,7 +1165,7 @@ private fun AlbumDetailView(
                                 if (track.artist != album.artist) {
                                     Text(
                                         text = "${track.artist} • ",
-                                        color = Color.Gray,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 12.sp
                                     )
                                 }
@@ -1163,7 +1177,7 @@ private fun AlbumDetailView(
 
                         Text(
                             text = formatDuration(track.durationMs),
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp
                         )
 
@@ -1172,16 +1186,16 @@ private fun AlbumDetailView(
                                 Icon(
                                     imageVector = Icons.Default.MoreVert,
                                     contentDescription = "Optionen",
-                                    tint = Color.Gray
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             DropdownMenu(
                                 expanded = showAlbumTrackMenu,
                                 onDismissRequest = { showAlbumTrackMenu = false },
-                                modifier = Modifier.background(SynapseSurfaceVariant)
+                                modifier = Modifier.background(synapseSheetContainerColor())
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Tags bearbeiten", color = Color.White) },
+                                    text = { Text("Tags bearbeiten", color = MaterialTheme.colorScheme.onSurface) },
                                     onClick = {
                                         showAlbumTrackMenu = false
                                         onEditTags(track)
@@ -1242,12 +1256,12 @@ private fun ArtistDetailView(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Zurück",
-                    tint = Color.White
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Text(
                 text = "Zurück zu Interpreten",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -1270,7 +1284,7 @@ private fun ArtistDetailView(
                             .clip(CircleShape)
                             .background(
                                 Brush.linearGradient(
-                                    listOf(SynapsePrimary, Color(0xFF00CEC9))
+                                    listOf(SynapsePrimary, SynapseSecondary)
                                 )
                             ),
                         contentAlignment = Alignment.Center
@@ -1278,7 +1292,7 @@ private fun ArtistDetailView(
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(54.dp)
                         )
                     }
@@ -1287,7 +1301,7 @@ private fun ArtistDetailView(
 
                     Text(
                         text = artist.name,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -1297,7 +1311,7 @@ private fun ArtistDetailView(
 
                     Text(
                         text = "${artistAlbums.size} ${if (artistAlbums.size == 1) "Album" else "Alben"} • ${artistTracks.size} Titel",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 14.sp
                     )
 
@@ -1332,7 +1346,7 @@ private fun ArtistDetailView(
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                         ) {
                             Icon(Icons.Default.Shuffle, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1350,7 +1364,7 @@ private fun ArtistDetailView(
                         ) {
                             Text(
                                 text = "Alben (${artistAlbums.size})",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1372,7 +1386,7 @@ private fun ArtistDetailView(
                                         modifier = Modifier
                                             .size(120.dp)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFF282836))
+                                            .background(SynapseSurfaceVariant)
                                     ) {
                                         AsyncImage(
                                             model = album.albumArtUri,
@@ -1384,7 +1398,7 @@ private fun ArtistDetailView(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = album.title,
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onBackground,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
@@ -1392,7 +1406,7 @@ private fun ArtistDetailView(
                                     )
                                     Text(
                                         text = "${album.trackCount} Titel",
-                                        color = Color.Gray,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 11.sp
                                     )
                                 }
@@ -1407,7 +1421,7 @@ private fun ArtistDetailView(
                     ) {
                         Text(
                             text = "Titel (${artistTracks.size})",
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1462,12 +1476,12 @@ private fun GenreDetailView(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Zurück",
-                    tint = Color.White
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Text(
                 text = "Zurück zu Stilen",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -1503,7 +1517,7 @@ private fun GenreDetailView(
 
                     Text(
                         text = genre.name,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -1513,7 +1527,7 @@ private fun GenreDetailView(
 
                     Text(
                         text = "${genreTracks.size} Titel • ${genre.albumCount} ${if (genre.albumCount == 1) "Album" else "Alben"}",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 14.sp
                     )
 
@@ -1548,7 +1562,7 @@ private fun GenreDetailView(
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                         ) {
                             Icon(Icons.Default.Shuffle, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1557,7 +1571,7 @@ private fun GenreDetailView(
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider(color = Color.DarkGray.copy(alpha = 0.5f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
@@ -1593,7 +1607,8 @@ fun TrackListItem(
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() },
-        color = if (isCurrent) SynapsePrimary.copy(alpha = 0.15f) else Color.Transparent
+        color = if (isCurrent) SynapsePrimary.copy(alpha = 0.15f) else Color.Transparent,
+        border = if (isCurrent) synapseGlassBorder(isSelected = true) else null
     ) {
         Row(
             modifier = Modifier
@@ -1608,7 +1623,7 @@ fun TrackListItem(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF242430))
+                    .background(SynapseSurfaceVariant)
             )
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -1618,7 +1633,7 @@ fun TrackListItem(
             ) {
                 Text(
                     text = track.title,
-                    color = if (isCurrent) SynapsePrimary else Color.White,
+                    color = if (isCurrent) SynapsePrimary else MaterialTheme.colorScheme.onBackground,
                     fontSize = 15.sp,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
@@ -1630,7 +1645,7 @@ fun TrackListItem(
                 ) {
                     Text(
                         text = "${track.artist} • ${track.album}",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1645,7 +1660,7 @@ fun TrackListItem(
 
             Text(
                 text = formatDuration(track.durationMs),
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
             )
 
@@ -1654,16 +1669,16 @@ fun TrackListItem(
                     Icon(
                         imageVector = Icons.Default.MoreVert,
                         contentDescription = "Optionen",
-                        tint = Color.Gray
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 DropdownMenu(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false },
-                    modifier = Modifier.background(SynapseSurfaceVariant)
+                    modifier = Modifier.background(synapseSheetContainerColor())
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Tags bearbeiten", color = Color.White) },
+                        text = { Text("Tags bearbeiten", color = MaterialTheme.colorScheme.onSurface) },
                         onClick = {
                             showMenu = false
                             onEditTags(track)
@@ -1689,12 +1704,12 @@ private fun EmptySearchResultView(message: String) {
                 imageVector = Icons.Default.Audiotrack,
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
-                tint = Color.Gray
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = message,
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 16.sp
             )
         }
@@ -1749,7 +1764,7 @@ fun AlbumMetadataDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        containerColor = Color(0xFF1E1E2A),
+        containerColor = synapseSheetContainerColor(),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -1762,7 +1777,7 @@ fun AlbumMetadataDialog(
                     text = "Open Source Metadata",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         },
@@ -1777,14 +1792,14 @@ fun AlbumMetadataDialog(
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = "Suche auf MusicBrainz & Cover Art Archive…",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Freie & offene Musikdatenbanken werden abgefragt.",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center
                     )
@@ -1794,7 +1809,7 @@ fun AlbumMetadataDialog(
                         modifier = Modifier
                             .size(150.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF282836)),
+                            .background(SynapseSurface),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         AsyncImage(
@@ -1809,7 +1824,7 @@ fun AlbumMetadataDialog(
 
                     Text(
                         text = meta.title,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -1829,7 +1844,7 @@ fun AlbumMetadataDialog(
                                 meta.year?.let { "Jahr: $it" },
                                 meta.genre?.let { "Stil: $it" }
                             ).joinToString(" • "),
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp
                         )
                     }
@@ -1837,12 +1852,13 @@ fun AlbumMetadataDialog(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Surface(
-                        color = Color(0xFF2C2C3C),
+                        color = SynapseSurface,
+                        border = synapseGlassBorder(),
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
                             text = "Quelle: ${meta.source}",
-                            color = Color.LightGray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
@@ -1851,13 +1867,13 @@ fun AlbumMetadataDialog(
                     Icon(
                         imageVector = Icons.Default.Info,
                         contentDescription = null,
-                        tint = Color.Gray,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(40.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = errorMessage ?: "Keine Informationen auf MusicBrainz gefunden.",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
                     )
@@ -1883,7 +1899,7 @@ fun AlbumMetadataDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Schließen", color = Color.Gray)
+                Text("Schließen", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

@@ -5,8 +5,8 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wifi
@@ -14,7 +14,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.synapsemusic.dev2.data.network.OnlineAlbumMetadata
 import com.synapsemusic.dev2.data.repository.LibraryScanState
 import com.synapsemusic.dev2.model.Album
@@ -31,9 +34,12 @@ import com.synapsemusic.dev2.network.ServerState
 import com.synapsemusic.dev2.ui.components.MiniPlayer
 import com.synapsemusic.dev2.ui.theme.AppColorTheme
 import com.synapsemusic.dev2.ui.theme.AppThemeMode
+import com.synapsemusic.dev2.ui.theme.LocalSynapseThemeStyle
+import com.synapsemusic.dev2.ui.theme.SynapseAmbientBackground
 import com.synapsemusic.dev2.ui.theme.SynapseBackground
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
 import com.synapsemusic.dev2.ui.theme.SynapseSurface
+import com.synapsemusic.dev2.ui.theme.synapseGlassDividerColor
 
 enum class ScreenTab {
     LIBRARY,
@@ -154,13 +160,12 @@ fun HomeScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(SynapseBackground)
-    ) {
+    val themeStyle = LocalSynapseThemeStyle.current
+    val isGlass = themeStyle.isGlass
+
+    SynapseAmbientBackground {
         Scaffold(
-            containerColor = SynapseBackground,
+            containerColor = if (isGlass) Color.Transparent else SynapseBackground,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 Column {
@@ -183,66 +188,146 @@ fun HomeScreen(
                         )
                     }
 
-                    NavigationBar(
-                        containerColor = SynapseSurface,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        tonalElevation = 8.dp
+                    val unselectedNavColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        modifier = if (isGlass) {
+                            Modifier.background(SynapseSurface)
+                        } else {
+                            Modifier
+                        }
                     ) {
-                        NavigationBarItem(
-                            selected = selectedTab == ScreenTab.LIBRARY,
-                            onClick = { selectedTab = ScreenTab.LIBRARY },
-                            icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Bibliothek") },
-                            label = { Text("Bibliothek") },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = SynapsePrimary,
-                                selectedTextColor = SynapsePrimary,
-                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                        if (isGlass) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = synapseGlassDividerColor()
                             )
-                        )
-                        NavigationBarItem(
-                            selected = selectedTab == ScreenTab.AUDIOBOOKS,
-                            onClick = { selectedTab = ScreenTab.AUDIOBOOKS },
-                            icon = { Icon(Icons.Default.MenuBook, contentDescription = "Hörbücher") },
-                            label = { Text("Hörbücher") },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = SynapsePrimary,
-                                selectedTextColor = SynapsePrimary,
-                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                        }
+                        NavigationBar(
+                            containerColor = if (isGlass) Color.Transparent else SynapseSurface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            tonalElevation = if (isGlass) 0.dp else 8.dp
+                        ) {
+                            NavigationBarItem(
+                                selected = selectedTab == ScreenTab.LIBRARY,
+                                onClick = { selectedTab = ScreenTab.LIBRARY },
+                                icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Bibliothek", modifier = Modifier.size(24.dp)) },
+                                label = {
+                                    Text(
+                                        text = "Bibliothek",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
+                                        textAlign = TextAlign.Center
+                                    )
+                                },
+                                alwaysShowLabel = true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = SynapsePrimary,
+                                    selectedTextColor = SynapsePrimary,
+                                    unselectedIconColor = unselectedNavColor,
+                                    unselectedTextColor = unselectedNavColor,
+                                    indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                                )
                             )
-                        )
-                        NavigationBarItem(
-                            selected = selectedTab == ScreenTab.RADIO,
-                            onClick = { selectedTab = ScreenTab.RADIO },
-                            icon = { Icon(Icons.Default.Radio, contentDescription = "Radio") },
-                            label = { Text("Radio") },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = SynapsePrimary,
-                                selectedTextColor = SynapsePrimary,
-                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                            NavigationBarItem(
+                                selected = selectedTab == ScreenTab.AUDIOBOOKS,
+                                onClick = { selectedTab = ScreenTab.AUDIOBOOKS },
+                                icon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Hörbücher", modifier = Modifier.size(24.dp)) },
+                                label = {
+                                    Text(
+                                        text = "Hörbücher",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
+                                        textAlign = TextAlign.Center
+                                    )
+                                },
+                                alwaysShowLabel = true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = SynapsePrimary,
+                                    selectedTextColor = SynapsePrimary,
+                                    unselectedIconColor = unselectedNavColor,
+                                    unselectedTextColor = unselectedNavColor,
+                                    indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                                )
                             )
-                        )
-                        NavigationBarItem(
-                            selected = selectedTab == ScreenTab.TRANSFER,
-                            onClick = { selectedTab = ScreenTab.TRANSFER },
-                            icon = { Icon(Icons.Default.Wifi, contentDescription = "Wi-Fi Import") },
-                            label = { Text("Wi-Fi Import") },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = SynapsePrimary,
-                                selectedTextColor = SynapsePrimary,
-                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                            NavigationBarItem(
+                                selected = selectedTab == ScreenTab.RADIO,
+                                onClick = { selectedTab = ScreenTab.RADIO },
+                                icon = { Icon(Icons.Default.Radio, contentDescription = "Radio", modifier = Modifier.size(24.dp)) },
+                                label = {
+                                    Text(
+                                        text = "Radio",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
+                                        textAlign = TextAlign.Center
+                                    )
+                                },
+                                alwaysShowLabel = true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = SynapsePrimary,
+                                    selectedTextColor = SynapsePrimary,
+                                    unselectedIconColor = unselectedNavColor,
+                                    unselectedTextColor = unselectedNavColor,
+                                    indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                                )
                             )
-                        )
-                        NavigationBarItem(
-                            selected = selectedTab == ScreenTab.SETTINGS,
-                            onClick = { selectedTab = ScreenTab.SETTINGS },
-                            icon = { Icon(Icons.Default.Settings, contentDescription = "Einstellungen") },
-                            label = { Text("Einstellungen") },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = SynapsePrimary,
-                                selectedTextColor = SynapsePrimary,
-                                indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                            NavigationBarItem(
+                                selected = selectedTab == ScreenTab.TRANSFER,
+                                onClick = { selectedTab = ScreenTab.TRANSFER },
+                                icon = { Icon(Icons.Default.Wifi, contentDescription = "Wi-Fi Import", modifier = Modifier.size(24.dp)) },
+                                label = {
+                                    Text(
+                                        text = "Wi-Fi Import",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
+                                        textAlign = TextAlign.Center
+                                    )
+                                },
+                                alwaysShowLabel = true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = SynapsePrimary,
+                                    selectedTextColor = SynapsePrimary,
+                                    unselectedIconColor = unselectedNavColor,
+                                    unselectedTextColor = unselectedNavColor,
+                                    indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                                )
                             )
-                        )
+                            NavigationBarItem(
+                                selected = selectedTab == ScreenTab.SETTINGS,
+                                onClick = { selectedTab = ScreenTab.SETTINGS },
+                                icon = { Icon(Icons.Default.Settings, contentDescription = "Einstellungen", modifier = Modifier.size(24.dp)) },
+                                label = {
+                                    Text(
+                                        text = "Einstellungen",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
+                                        textAlign = TextAlign.Center
+                                    )
+                                },
+                                alwaysShowLabel = true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = SynapsePrimary,
+                                    selectedTextColor = SynapsePrimary,
+                                    unselectedIconColor = unselectedNavColor,
+                                    unselectedTextColor = unselectedNavColor,
+                                    indicatorColor = SynapsePrimary.copy(alpha = 0.2f)
+                                )
+                            )
+                        }
                     }
                 }
             }
