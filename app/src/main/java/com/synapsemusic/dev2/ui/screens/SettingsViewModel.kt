@@ -23,11 +23,26 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val autoFetchProgress: StateFlow<String?> = app.repository.autoFetchProgress
     val colorTheme: StateFlow<AppColorTheme> = app.repository.colorTheme
     val themeMode: StateFlow<AppThemeMode> = app.repository.themeMode
+    val bitPerfectEnabled: StateFlow<Boolean> = app.repository.bitPerfectEnabled
+    val pauseOnUnplug: StateFlow<Boolean> = app.repository.pauseOnUnplug
+    val highResOffload: StateFlow<Boolean> = app.repository.highResOffload
 
     fun setAutoFetchMetadataEnabled(enabled: Boolean) {
         viewModelScope.launch {
             app.repository.setAutoFetchMetadataEnabled(enabled)
         }
+    }
+
+    fun setBitPerfectEnabled(enabled: Boolean) {
+        app.repository.setBitPerfectEnabled(enabled)
+    }
+
+    fun setPauseOnUnplug(enabled: Boolean) {
+        app.repository.setPauseOnUnplug(enabled)
+    }
+
+    fun setHighResOffload(enabled: Boolean) {
+        app.repository.setHighResOffload(enabled)
     }
 
     fun setColorTheme(theme: AppColorTheme) {

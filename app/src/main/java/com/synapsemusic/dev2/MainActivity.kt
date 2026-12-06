@@ -327,6 +327,19 @@ class MainActivity : ComponentActivity() {
                         settingsViewModel.resetBands { config ->
                             applyParametricEqOnService(config)
                         }
+                    },
+                    bitPerfectEnabled = settingsViewModel.bitPerfectEnabled.collectAsState().value,
+                    pauseOnUnplug = settingsViewModel.pauseOnUnplug.collectAsState().value,
+                    highResOffload = settingsViewModel.highResOffload.collectAsState().value,
+                    onBitPerfectToggle = { enabled ->
+                        settingsViewModel.setBitPerfectEnabled(enabled)
+                    },
+                    onPauseOnUnplugToggle = { enabled ->
+                        settingsViewModel.setPauseOnUnplug(enabled)
+                    },
+                    onHighResOffloadToggle = { enabled ->
+                        settingsViewModel.setHighResOffload(enabled)
+                        applyAudioOffloadOnService(enabled)
                     }
                 )
             }
@@ -339,6 +352,7 @@ class MainActivity : ComponentActivity() {
         controllerFuture.addListener({
             mediaController = controllerFuture.get()
             applyParametricEqOnService(settingsViewModel.parametricEqConfig.value)
+            applyAudioOffloadOnService(settingsViewModel.highResOffload.value)
             syncInitialPlayerState()
             setupPlayerListener()
         }, MoreExecutors.directExecutor())
@@ -736,6 +750,15 @@ class MainActivity : ComponentActivity() {
         controller.sendCustomCommand(
             SessionCommand(PlaybackService.COMMAND_APPLY_PARAMETRIC_EQ, Bundle.EMPTY),
             config.toBundle()
+        )
+    }
+
+    private fun applyAudioOffloadOnService(enabled: Boolean) {
+        val controller = mediaController ?: return
+        val args = Bundle().apply { putBoolean("enabled", enabled) }
+        controller.sendCustomCommand(
+            SessionCommand(PlaybackService.COMMAND_SET_AUDIO_OFFLOAD, Bundle.EMPTY),
+            args
         )
     }
 

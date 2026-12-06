@@ -1,8 +1,12 @@
 package com.synapsemusic.dev2.data.repository
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.synapsemusic.dev2.data.db.TrackDao
 import com.synapsemusic.dev2.data.db.TrackEntity
@@ -118,6 +122,18 @@ class MusicRepository(
      * und speichert die gefundenen Tracks in der lokalen Datenbank.
      */
     suspend fun refreshLibrary() {
+        val hasAudioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+        if (!hasAudioPermission) {
+            _scanState.value = LibraryScanState.Error("Speicherberechtigung fehlt – vorhandene Bibliothek bleibt erhalten.")
+            return
+        }
+
         _scanState.value = LibraryScanState.Scanning
         try {
             val folders = folderPreferences.folders.value

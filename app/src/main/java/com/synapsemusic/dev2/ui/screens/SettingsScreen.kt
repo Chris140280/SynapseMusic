@@ -21,6 +21,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,11 +58,20 @@ fun SettingsScreen(
     onEqualizerBandUpdate: (ParametricEqBand) -> Unit = {},
     onEqualizerPresetSelect: (Int) -> Unit = {},
     onEqualizerReset: () -> Unit = {},
+    bitPerfectEnabled: Boolean = true,
+    pauseOnUnplug: Boolean = true,
+    highResOffload: Boolean = false,
+    onBitPerfectToggle: (Boolean) -> Unit = {},
+    onPauseOnUnplugToggle: (Boolean) -> Unit = {},
+    onHighResOffloadToggle: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var bitPerfectEnabled by remember { mutableStateOf(true) }
-    var pauseOnUnplug by remember { mutableStateOf(true) }
-    var highResOffload by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val appVersionName = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "1.0.12"
+    }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -377,7 +387,7 @@ fun SettingsScreen(
             title = "Bit-Perfect & Float Output",
             subtitle = "Umgeht Android-Resampling bei USB-DACs für 24/32-Bit Hi-Res",
             checked = bitPerfectEnabled,
-            onCheckedChange = { bitPerfectEnabled = it }
+            onCheckedChange = onBitPerfectToggle
         )
 
         SettingToggleItem(
@@ -385,7 +395,7 @@ fun SettingsScreen(
             title = "Auto-Pause bei Trennung",
             subtitle = "Pausiert Wiedergabe sofort beim Abziehen von Klinke oder Bluetooth-Trennung",
             checked = pauseOnUnplug,
-            onCheckedChange = { pauseOnUnplug = it }
+            onCheckedChange = onPauseOnUnplugToggle
         )
 
         SettingToggleItem(
@@ -393,7 +403,7 @@ fun SettingsScreen(
             title = "Hardware Audio Offload",
             subtitle = "Nutzt dedizierten Audio-DSP zur Reduzierung des Akkuverbrauchs",
             checked = highResOffload,
-            onCheckedChange = { highResOffload = it }
+            onCheckedChange = onHighResOffloadToggle
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -446,7 +456,7 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Version 1.0.10 (Open Source)",
+                    text = "Version $appVersionName (Open Source)",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )

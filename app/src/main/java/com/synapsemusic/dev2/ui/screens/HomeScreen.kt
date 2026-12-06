@@ -124,7 +124,13 @@ fun HomeScreen(
     onEqualizerAutoPreAmp: () -> Unit = {},
     onEqualizerBandUpdate: (ParametricEqBand) -> Unit = {},
     onEqualizerPresetSelect: (Int) -> Unit = {},
-    onEqualizerReset: () -> Unit = {}
+    onEqualizerReset: () -> Unit = {},
+    bitPerfectEnabled: Boolean = true,
+    pauseOnUnplug: Boolean = true,
+    highResOffload: Boolean = false,
+    onBitPerfectToggle: (Boolean) -> Unit = {},
+    onPauseOnUnplugToggle: (Boolean) -> Unit = {},
+    onHighResOffloadToggle: (Boolean) -> Unit = {},
 ) {
     var selectedTab by remember { mutableStateOf(ScreenTab.LIBRARY) }
     var isNowPlayingExpanded by remember { mutableStateOf(false) }
@@ -323,7 +329,13 @@ fun HomeScreen(
                         onEqualizerAutoPreAmp = onEqualizerAutoPreAmp,
                         onEqualizerBandUpdate = onEqualizerBandUpdate,
                         onEqualizerPresetSelect = onEqualizerPresetSelect,
-                        onEqualizerReset = onEqualizerReset
+                        onEqualizerReset = onEqualizerReset,
+                        bitPerfectEnabled = bitPerfectEnabled,
+                        pauseOnUnplug = pauseOnUnplug,
+                        highResOffload = highResOffload,
+                        onBitPerfectToggle = onBitPerfectToggle,
+                        onPauseOnUnplugToggle = onPauseOnUnplugToggle,
+                        onHighResOffloadToggle = onHighResOffloadToggle,
                     )
                 }
             }

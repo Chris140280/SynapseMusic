@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
@@ -27,6 +26,89 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        private fun ensureV4Schema(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `tracks` (
+                    `id` INTEGER NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `artist` TEXT NOT NULL,
+                    `album` TEXT NOT NULL,
+                    `albumId` INTEGER NOT NULL,
+                    `durationMs` INTEGER NOT NULL,
+                    `contentUriString` TEXT NOT NULL,
+                    `albumArtUriString` TEXT,
+                    `path` TEXT NOT NULL,
+                    `sizeBytes` INTEGER NOT NULL,
+                    `mimeType` TEXT NOT NULL,
+                    `format` TEXT NOT NULL,
+                    `sampleRate` INTEGER NOT NULL,
+                    `bitDepth` INTEGER NOT NULL,
+                    `bitrateKbps` INTEGER NOT NULL,
+                    `isLossless` INTEGER NOT NULL,
+                    `isFavorite` INTEGER NOT NULL,
+                    `playCount` INTEGER NOT NULL,
+                    `dateAdded` INTEGER NOT NULL,
+                    `genre` TEXT NOT NULL,
+                    `trackNumber` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent()
+            )
+
+            val existingColumns = mutableSetOf<String>()
+            db.query("PRAGMA table_info(`tracks`)").use { cursor ->
+                val nameIdx = cursor.getColumnIndex("name")
+                while (cursor.moveToNext()) {
+                    if (nameIdx >= 0) {
+                        existingColumns.add(cursor.getString(nameIdx))
+                    }
+                }
+            }
+            if ("genre" !in existingColumns) {
+                db.execSQL("ALTER TABLE `tracks` ADD COLUMN `genre` TEXT NOT NULL DEFAULT 'Unbekannt'")
+            }
+            if ("trackNumber" !in existingColumns) {
+                db.execSQL("ALTER TABLE `tracks` ADD COLUMN `trackNumber` INTEGER NOT NULL DEFAULT 0")
+            }
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `favorite_radio_stations` (
+                    `stationuuid` TEXT NOT NULL,
+                    `name` TEXT NOT NULL,
+                    `url` TEXT NOT NULL,
+                    `favicon` TEXT,
+                    `tags` TEXT NOT NULL,
+                    `country` TEXT NOT NULL,
+                    `codec` TEXT NOT NULL,
+                    `bitrate` INTEGER NOT NULL,
+                    `votes` INTEGER NOT NULL,
+                    `addedTimestamp` INTEGER NOT NULL,
+                    PRIMARY KEY(`stationuuid`)
+                )
+                """.trimIndent()
+            )
+        }
+
+        val MIGRATION_1_4 = object : Migration(1, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                ensureV4Schema(db)
+            }
+        }
+
+        val MIGRATION_2_4 = object : Migration(2, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                ensureV4Schema(db)
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                ensureV4Schema(db)
+            }
+        }
 
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -81,8 +163,12 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "synapse_music.db"
                 )
-                    .addMigrations(MIGRATION_4_5)
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(
+                        MIGRATION_1_4,
+                        MIGRATION_2_4,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5
+                    )
                     .build()
                 INSTANCE = instance
                 instance
