@@ -1,5 +1,11 @@
 package com.synapsemusic.dev2.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -28,11 +34,9 @@ import com.synapsemusic.dev2.model.ParametricEqConfig
 import com.synapsemusic.dev2.model.Track
 import com.synapsemusic.dev2.ui.components.AudioInfoSheet
 import com.synapsemusic.dev2.ui.components.AudioRouteChip
-import com.synapsemusic.dev2.ui.components.AudioVisualizerView
 import com.synapsemusic.dev2.ui.components.HiResBadge
 import com.synapsemusic.dev2.ui.components.ParametricEqPanel
-import com.synapsemusic.dev2.ui.components.VisualizerMode
-import com.synapsemusic.dev2.ui.components.VisualizerSelectionSheet
+import com.synapsemusic.dev2.ui.components.VinylTurntableView
 import com.synapsemusic.dev2.ui.theme.SynapseBackground
 import com.synapsemusic.dev2.ui.theme.SynapseHiResGold
 import com.synapsemusic.dev2.ui.theme.SynapsePrimary
@@ -66,9 +70,7 @@ fun NowPlayingScreen(
 ) {
     if (track == null) return
 
-    var showVisualizer by remember { mutableStateOf(false) }  // false = Artwork anzeigen
-    var visualizerMode by remember { mutableStateOf(VisualizerMode.PEPPY_METER) }
-    var showVisualizerMenu by remember { mutableStateOf(false) }
+    var showTurntable by remember { mutableStateOf(false) }
     var showAudioInfoSheet by remember { mutableStateOf(false) }
     var showEqSheet by remember { mutableStateOf(false) }
     var imageFailed by remember(track.albumArtUri) { mutableStateOf(false) }
@@ -101,19 +103,12 @@ fun NowPlayingScreen(
                         modifier = Modifier.size(32.dp)
                     )
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable {
-                        if (showVisualizer) showVisualizerMenu = true else showVisualizer = true
-                    }
-                ) {
-                    Text(
-                        text = if (showVisualizer) "${visualizerMode.title} ▾" else if (track.isRadio) "Online Radio" else "Aktuelle Wiedergabe",
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                Text(
+                    text = if (track.isRadio) "Online Radio" else "Aktuelle Wiedergabe",
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if ((track.isRadio && onToggleCurrentRadioFavorite != null)) {
                         IconButton(onClick = onToggleCurrentRadioFavorite) {
@@ -138,67 +133,54 @@ fun NowPlayingScreen(
                             tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                         )
                     }
-                    IconButton(onClick = { showVisualizer = !showVisualizer }) {
-                        Icon(
-                            imageVector = if (showVisualizer) Icons.Default.Album else Icons.Default.GraphicEq,
-                            contentDescription = "Visualizer umschalten",
-                            tint = SynapsePrimary
-                        )
-                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Album / Station Artwork (Top)
-            Box(
-                modifier = Modifier
-                    .size(240.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF202028)),
-                contentAlignment = Alignment.Center
-            ) {
-                if (track.albumArtUri != null && !imageFailed) {
-                    AsyncImage(
-                        model = track.albumArtUri,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        onError = { imageFailed = true },
-                        modifier = Modifier.fillMaxSize()
+            // Album / Station Artwork <-> Turntable Toggle on Click
+            AnimatedContent(
+                targetState = showTurntable,
+                transitionSpec = {
+                    (fadeIn() + scaleIn(initialScale = 0.94f)) togetherWith
+                        (fadeOut() + scaleOut(targetScale = 0.94f))
+                },
+                label = "artwork_turntable_toggle"
+            ) { turntableVisible ->
+                if (turntableVisible) {
+                    VinylTurntableView(
+                        albumArtUri = track.albumArtUri,
+                        isPlaying = isPlaying,
+                        onClick = { showTurntable = false },
+                        modifier = Modifier.size(280.dp),
+                        isRadio = track.isRadio
                     )
                 } else {
-                    Icon(
-                        imageVector = if (track.isRadio) Icons.Default.Radio else Icons.Default.MusicNote,
-                        contentDescription = null,
-                        tint = SynapsePrimary,
-                        modifier = Modifier.size(88.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Audio Visualizer (Directly Below Cover Art)
-            AudioVisualizerView(
-                mode = visualizerMode,
-                isPlaying = isPlaying,
-                currentPositionMs = currentPositionMs,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(130.dp)
-                    .clickable { showVisualizerMenu = true }
-            )
-
-            if (showVisualizerMenu) {
-                ModalBottomSheet(
-                    onDismissRequest = { showVisualizerMenu = false },
-                    containerColor = SynapseSurfaceVariant
-                ) {
-                    VisualizerSelectionSheet(
-                        currentMode = visualizerMode,
-                        onModeSelected = { visualizerMode = it },
-                        onDismiss = { showVisualizerMenu = false }
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(280.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xFF202028))
+                            .clickable { showTurntable = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (track.albumArtUri != null && !imageFailed) {
+                            AsyncImage(
+                                model = track.albumArtUri,
+                                contentDescription = "Albumcover, tippen für Plattenspieler-Ansicht",
+                                contentScale = ContentScale.Crop,
+                                onError = { imageFailed = true },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (track.isRadio) Icons.Default.Radio else Icons.Default.MusicNote,
+                                contentDescription = "Albumcover, tippen für Plattenspieler-Ansicht",
+                                tint = SynapsePrimary,
+                                modifier = Modifier.size(96.dp)
+                            )
+                        }
+                    }
                 }
             }
 
