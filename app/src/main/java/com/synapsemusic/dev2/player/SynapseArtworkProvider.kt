@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.annotation.DrawableRes
 import androidx.core.net.toUri
+import com.synapsemusic.dev2.AppConstants
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -101,7 +102,7 @@ class SynapseArtworkProvider : ContentProvider() {
                     connectTimeout = 5000
                     readTimeout = 5000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "SynapseMusic/1.0.10")
+                    setRequestProperty("User-Agent", AppConstants.USER_AGENT)
                 }
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) {
                     throw FileNotFoundException("HTTP ${conn.responseCode}")

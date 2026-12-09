@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var transferServer: LocalMusicTransferServer
 
     private val settingsViewModel: SettingsViewModel by viewModels()
+    private val updateViewModel: com.synapsemusic.dev2.update.UpdateViewModel by viewModels()
 
     private val tracks = MutableStateFlow<List<Track>>(emptyList())
     private val favoriteRadioStations = MutableStateFlow<List<RadioStation>>(emptyList())
@@ -113,7 +114,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        audioOutputManager = AudioOutputManager(this)
+        audioOutputManager = (application as SynapseApp).audioOutputManager
         transferServer = LocalMusicTransferServer(this) {
             refreshLibrary()
         }
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
 
         checkAndRequestPermissions()
         initializeMediaController()
+        updateViewModel.checkForUpdate()
 
         setContent {
             val colorTheme = app.repository.colorTheme.collectAsState().value
@@ -340,7 +342,12 @@ class MainActivity : ComponentActivity() {
                     onHighResOffloadToggle = { enabled ->
                         settingsViewModel.setHighResOffload(enabled)
                         applyAudioOffloadOnService(enabled)
-                    }
+                    },
+                    updateState = updateViewModel.state.collectAsState().value,
+                    onUpdateDownload = { release -> updateViewModel.downloadUpdate(release) },
+                    onUpdateDismiss = { updateViewModel.dismiss() },
+                    onUpdateOpenPermissionSettings = { updateViewModel.openInstallPermissionSettings() },
+                    onCheckForUpdate = { updateViewModel.checkForUpdate(force = true) }
                 )
             }
         }
@@ -934,7 +941,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         MediaController.releaseFuture(controllerFuture)
-        audioOutputManager.stopListening()
         transferServer.stop()
         super.onDestroy()
     }

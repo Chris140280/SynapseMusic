@@ -137,6 +137,11 @@ fun HomeScreen(
     onBitPerfectToggle: (Boolean) -> Unit = {},
     onPauseOnUnplugToggle: (Boolean) -> Unit = {},
     onHighResOffloadToggle: (Boolean) -> Unit = {},
+    updateState: com.synapsemusic.dev2.update.UpdateViewModel.State = com.synapsemusic.dev2.update.UpdateViewModel.State.Idle,
+    onUpdateDownload: (com.synapsemusic.dev2.update.GitHubRelease) -> Unit = {},
+    onUpdateDismiss: () -> Unit = {},
+    onUpdateOpenPermissionSettings: () -> Unit = {},
+    onCheckForUpdate: () -> Unit = {},
 ) {
     var selectedTab by remember { mutableStateOf(ScreenTab.LIBRARY) }
     var isNowPlayingExpanded by remember { mutableStateOf(false) }
@@ -149,6 +154,13 @@ fun HomeScreen(
             onClearPlaybackError()
         }
     }
+
+    com.synapsemusic.dev2.update.UpdateDialog(
+        state = updateState,
+        onDownload = onUpdateDownload,
+        onDismiss = onUpdateDismiss,
+        onOpenPermissionSettings = onUpdateOpenPermissionSettings
+    )
 
     val matchingFavoriteStation = remember(currentTrack, favoriteRadioStations) {
         if (currentTrack?.isRadio == true) {
@@ -421,6 +433,7 @@ fun HomeScreen(
                         onBitPerfectToggle = onBitPerfectToggle,
                         onPauseOnUnplugToggle = onPauseOnUnplugToggle,
                         onHighResOffloadToggle = onHighResOffloadToggle,
+                        onCheckForUpdate = onCheckForUpdate,
                     )
                 }
             }

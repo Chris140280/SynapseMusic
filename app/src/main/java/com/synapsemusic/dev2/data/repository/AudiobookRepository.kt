@@ -288,10 +288,13 @@ class AudiobookRepository(
         book?.coverUriString?.let { uriStr ->
             runCatching {
                 val parsed = Uri.parse(uriStr)
-                if (parsed.scheme == "file" && parsed.path != null) {
-                    val file = File(parsed.path!!)
-                    if (file.exists() && file.parentFile?.name == COVER_DIR) {
-                        file.delete()
+                if (parsed.scheme == "file") {
+                    val path = parsed.path
+                    if (path != null) {
+                        val file = File(path)
+                        if (file.exists() && file.parentFile?.name == COVER_DIR) {
+                            file.delete()
+                        }
                     }
                 }
             }

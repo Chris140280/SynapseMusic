@@ -69,6 +69,7 @@ fun SettingsScreen(
     onBitPerfectToggle: (Boolean) -> Unit = {},
     onPauseOnUnplugToggle: (Boolean) -> Unit = {},
     onHighResOffloadToggle: (Boolean) -> Unit = {},
+    onCheckForUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -537,6 +538,16 @@ fun SettingsScreen(
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onCheckForUpdate,
+                    modifier = Modifier.fillMaxWidth(),
+                    border = synapseGlassBorder()
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Nach Updates suchen")
+                }
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = synapseGlassDividerColor())
                 Spacer(modifier = Modifier.height(10.dp))

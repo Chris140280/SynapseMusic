@@ -23,6 +23,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
+    <!-- In-app update: download and install APK from GitHub Releases -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <application
         android:name=".SynapseApp"
         android:allowBackup="true"
@@ -81,6 +85,26 @@
             android:authorities="${applicationId}.artwork"
             android:exported="true"
             android:grantUriPermissions="true" />
+
+        <!-- FileProvider for in-app update APK delivery to PackageInstaller -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- In-app update: Installationsergebnis empfangen -->
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.synapsemusic.dev2.update.INSTALL_COMPLETE" />
+            </intent-filter>
+        </receiver>
 
         <!-- Homescreen Miniplayer Widget -->
         <receiver

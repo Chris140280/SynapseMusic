@@ -1,5 +1,6 @@
 package com.synapsemusic.dev2.data.network
 
+import com.synapsemusic.dev2.AppConstants
 import com.synapsemusic.dev2.model.RadioStation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -67,7 +68,7 @@ class RadioBrowserApi {
                 connectTimeout = 3000
                 readTimeout = 3000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "SynapseMusic/1.0.10")
+                setRequestProperty("User-Agent", AppConstants.USER_AGENT)
             }
             if (connection.responseCode == HttpURLConnection.HTTP_OK) {
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
@@ -105,7 +106,7 @@ class RadioBrowserApi {
                     requestMethod = "GET"
                     connectTimeout = 8000
                     readTimeout = 8000
-                    setRequestProperty("User-Agent", "SynapseMusic/1.0.10")
+                    setRequestProperty("User-Agent", AppConstants.USER_AGENT)
                     setRequestProperty("Accept", "application/json")
                 }
 

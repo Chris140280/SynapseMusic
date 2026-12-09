@@ -50,8 +50,9 @@ class PlaybackService : MediaLibraryService() {
     private var mediaLibrarySession: MediaLibrarySession? = null
     lateinit var audioEngine: HiResAudioEngine
         private set
-    lateinit var audioOutputManager: AudioOutputManager
-        private set
+    private val audioOutputManager: AudioOutputManager by lazy {
+        SynapseApp.instance.audioOutputManager
+    }
 
     private val serviceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private val playbackStatePrefs by lazy { PlaybackStatePreferences(this) }
@@ -72,7 +73,6 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         audioEngine = HiResAudioEngine(this)
-        audioOutputManager = AudioOutputManager(this)
 
         val sessionActivityPendingIntent = PendingIntent.getActivity(
             this,

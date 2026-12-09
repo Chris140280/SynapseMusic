@@ -106,12 +106,13 @@ fun LibraryScreen(
     var selectedTab by remember { mutableStateOf(LibraryTab.TRACKS) }
     var editingTrackForTags by remember { mutableStateOf<Track?>(null) }
 
-    if (editingTrackForTags != null) {
+    val editingTrack = editingTrackForTags
+    if (editingTrack != null) {
         EditTagsDialog(
-            track = editingTrackForTags!!,
+            track = editingTrack,
             onDismiss = { editingTrackForTags = null },
             onSave = { title, artist, album, genre, trackNumber, coverUri ->
-                onUpdateTrackTags(editingTrackForTags!!.id, editingTrackForTags!!.albumId, title, artist, album, genre, trackNumber, coverUri)
+                onUpdateTrackTags(editingTrack.id, editingTrack.albumId, title, artist, album, genre, trackNumber, coverUri)
             }
         )
     }
@@ -437,42 +438,48 @@ fun LibraryScreen(
 
             // Detailansicht Album geöffnet
             selectedAlbum != null -> {
-                AlbumDetailView(
-                    album = selectedAlbum!!,
-                    allTracks = tracks,
-                    currentTrack = currentTrack,
-                    onBack = { selectedAlbum = null },
-                    onTrackClick = { track, queue -> onTrackClick(track, queue) },
-                    onSearchAlbumMetadata = onSearchAlbumMetadata,
-                    onSetCustomAlbumCover = onSetCustomAlbumCover,
-                    onEditTags = { editingTrackForTags = it }
-                )
+                selectedAlbum?.let { album ->
+                    AlbumDetailView(
+                        album = album,
+                        allTracks = tracks,
+                        currentTrack = currentTrack,
+                        onBack = { selectedAlbum = null },
+                        onTrackClick = { track, queue -> onTrackClick(track, queue) },
+                        onSearchAlbumMetadata = onSearchAlbumMetadata,
+                        onSetCustomAlbumCover = onSetCustomAlbumCover,
+                        onEditTags = { editingTrackForTags = it }
+                    )
+                }
             }
 
             // Detailansicht Interpret geöffnet
             selectedArtist != null -> {
-                ArtistDetailView(
-                    artist = selectedArtist!!,
-                    allTracks = tracks,
-                    allAlbums = albums,
-                    currentTrack = currentTrack,
-                    onBack = { selectedArtist = null },
-                    onAlbumClick = { album -> selectedAlbum = album },
-                    onTrackClick = { track, queue -> onTrackClick(track, queue) },
-                    onEditTags = { editingTrackForTags = it }
-                )
+                selectedArtist?.let { artist ->
+                    ArtistDetailView(
+                        artist = artist,
+                        allTracks = tracks,
+                        allAlbums = albums,
+                        currentTrack = currentTrack,
+                        onBack = { selectedArtist = null },
+                        onAlbumClick = { album -> selectedAlbum = album },
+                        onTrackClick = { track, queue -> onTrackClick(track, queue) },
+                        onEditTags = { editingTrackForTags = it }
+                    )
+                }
             }
 
             // Detailansicht Stil geöffnet
             selectedGenre != null -> {
-                GenreDetailView(
-                    genre = selectedGenre!!,
-                    allTracks = tracks,
-                    currentTrack = currentTrack,
-                    onBack = { selectedGenre = null },
-                    onTrackClick = { track, queue -> onTrackClick(track, queue) },
-                    onEditTags = { editingTrackForTags = it }
-                )
+                selectedGenre?.let { genre ->
+                    GenreDetailView(
+                        genre = genre,
+                        allTracks = tracks,
+                        currentTrack = currentTrack,
+                        onBack = { selectedGenre = null },
+                        onTrackClick = { track, queue -> onTrackClick(track, queue) },
+                        onEditTags = { editingTrackForTags = it }
+                    )
+                }
             }
 
             // Tab-Inhalte
@@ -1804,7 +1811,7 @@ fun AlbumMetadataDialog(
                         textAlign = TextAlign.Center
                     )
                 } else if (searchResult != null) {
-                    val meta = searchResult!!
+                    searchResult?.let { meta ->
                     Surface(
                         modifier = Modifier
                             .size(150.dp)
@@ -1862,6 +1869,7 @@ fun AlbumMetadataDialog(
                             fontSize = 11.sp,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
+                    }
                     }
                 } else {
                     Icon(

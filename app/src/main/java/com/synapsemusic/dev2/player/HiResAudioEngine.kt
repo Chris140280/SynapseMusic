@@ -14,6 +14,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.synapsemusic.dev2.AppConstants
 import com.synapsemusic.dev2.data.preferences.MusicFolderPreferences
 import com.synapsemusic.dev2.model.ParametricEqConfig
 import com.synapsemusic.dev2.model.Track
@@ -50,7 +51,7 @@ class HiResAudioEngine(context: Context) {
         }
 
         val httpDataSourceFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("SynapseMusic/1.0.10")
+            .setUserAgent(AppConstants.USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(10_000)
             .setReadTimeoutMs(15_000)

@@ -2,6 +2,7 @@ package com.synapsemusic.dev2.data.network
 
 import android.content.Context
 import android.net.Uri
+import com.synapsemusic.dev2.AppConstants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -84,7 +85,7 @@ class AlbumMetadataFetcher(private val context: Context) {
 
             val conn = (URL(mbUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "SynapseMusic/1.0.1 ( https://github.com/chfdev/synapse-music )")
+                setRequestProperty("User-Agent", "${AppConstants.USER_AGENT} ( https://github.com/chfdev/synapse-music )")
                 connectTimeout = 8000
                 readTimeout = 8000
             }
@@ -161,7 +162,7 @@ class AlbumMetadataFetcher(private val context: Context) {
             val caaUrl = "https://coverartarchive.org/release/$mbid"
             val conn = (URL(caaUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "SynapseMusic/1.0.1 ( https://github.com/chfdev/synapse-music )")
+                setRequestProperty("User-Agent", "${AppConstants.USER_AGENT} ( https://github.com/chfdev/synapse-music )")
                 connectTimeout = 8000
                 readTimeout = 8000
                 instanceFollowRedirects = true

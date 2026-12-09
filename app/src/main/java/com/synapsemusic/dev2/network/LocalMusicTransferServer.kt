@@ -30,7 +30,8 @@ class LocalMusicTransferServer(
     private val _serverState = MutableStateFlow<ServerState>(ServerState.Stopped)
     val serverState: StateFlow<ServerState> = _serverState.asStateFlow()
 
-    private val port = 8080
+    private val preferredPort = 8080
+    private var actualPort: Int = preferredPort
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var listenJob: Job? = null
 
@@ -39,8 +40,10 @@ class LocalMusicTransferServer(
 
         try {
             val ip = getWifiIpAddress() ?: "127.0.0.1"
-            serverSocket = ServerSocket(port)
-            _serverState.value = ServerState.Running(ip, port)
+            val socket = findAvailablePort(preferredPort)
+            actualPort = socket.localPort
+            serverSocket = socket
+            _serverState.value = ServerState.Running(ip, actualPort)
 
             listenJob = scope.launch {
                 while (isActive) {
@@ -55,6 +58,18 @@ class LocalMusicTransferServer(
         } catch (e: Exception) {
             _serverState.value = ServerState.Error("Serverfehler: ${e.localizedMessage}")
         }
+    }
+
+    private fun findAvailablePort(startPort: Int): ServerSocket {
+        var port = startPort
+        while (port < startPort + 100) {
+            try {
+                return ServerSocket(port)
+            } catch (_: Exception) {
+                port++
+            }
+        }
+        throw java.io.IOException("Kein freier Port im Bereich $startPort-${startPort + 99} verfügbar")
     }
 
     fun stop() {
