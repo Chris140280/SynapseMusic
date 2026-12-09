@@ -17,15 +17,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          echo "ANDROID_HOME=${ANDROID_SDK_ROOT}" >> $GITHUB_ENV
+          yes | sdkmanager --licenses || true
 
       - name: Decode release keystore
         env:
           RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
         run: |
+          if [ -z "$RELEASE_KEYSTORE_B64" ]; then
+            echo "Secret RELEASE_KEYSTORE_B64 fehlt"; exit 1
+          fi
           echo "$RELEASE_KEYSTORE_B64" | base64 -d > release.jks
+          ls -la release.jks
 
       - name: Create keystore.properties
         env:
@@ -45,6 +52,9 @@ jobs:
 
       - name: Build release APK
         run: ./gradlew assembleRelease
+
+      - name: List release APKs
+        run: ls -la app/build/outputs/apk/release/
 
       - name: Get version from tag
         id: version
