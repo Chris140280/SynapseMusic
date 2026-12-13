@@ -12,5 +12,7 @@
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_miniplayer"
     android:previewLayout="@layout/widget_miniplayer"
+    android:previewImage="@drawable/widget_preview_4x1"
+    android:configure="com.synapsemusic.dev2.ui.widget.WidgetConfigActivity"
     android:description="@string/widget_description"
     android:widgetCategory="home_screen" />

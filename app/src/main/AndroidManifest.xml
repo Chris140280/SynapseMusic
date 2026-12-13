@@ -106,7 +106,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Homescreen Miniplayer Widget -->
+        <!-- Homescreen Miniplayer Widgets (4x1, 4x2, 2x2) -->
         <receiver
             android:name=".ui.widget.SynapseWidgetProvider"
             android:exported="true">
@@ -115,12 +115,64 @@
                 <action android:name="com.synapsemusic.dev2.widget.ACTION_PLAY_PAUSE" />
                 <action android:name="com.synapsemusic.dev2.widget.ACTION_NEXT" />
                 <action android:name="com.synapsemusic.dev2.widget.ACTION_PREV" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_SHUFFLE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_REPEAT" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_LIKE" />
                 <action android:name="com.synapsemusic.dev2.widget.ACTION_UPDATE_STATE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/synapse_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".ui.widget.SynapseWidgetProvider4x2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_PLAY_PAUSE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_NEXT" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_PREV" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_SHUFFLE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_REPEAT" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_LIKE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_UPDATE_STATE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/synapse_widget_info_4x2" />
+        </receiver>
+
+        <receiver
+            android:name=".ui.widget.SynapseWidgetProvider2x2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_PLAY_PAUSE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_NEXT" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_PREV" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_SHUFFLE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_REPEAT" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_LIKE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_UPDATE_STATE" />
+                <action android:name="com.synapsemusic.dev2.widget.ACTION_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/synapse_widget_info_2x2" />
+        </receiver>
+
+        <!-- Theme-Konfiguration beim Platzieren eines Widgets -->
+        <activity
+            android:name=".ui.widget.WidgetConfigActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SynapseMusic">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
     </application>
 

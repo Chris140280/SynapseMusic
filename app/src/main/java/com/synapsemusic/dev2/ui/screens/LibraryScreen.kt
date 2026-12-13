@@ -44,6 +44,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -64,6 +65,7 @@ import com.synapsemusic.dev2.model.Genre
 import com.synapsemusic.dev2.model.MusicFolder
 import com.synapsemusic.dev2.model.QualityTier
 import kotlinx.coroutines.launch
+import com.synapsemusic.dev2.SynapseApp
 import com.synapsemusic.dev2.model.Track
 import com.synapsemusic.dev2.ui.components.HiResBadge
 import com.synapsemusic.dev2.ui.components.ManageFoldersDialog
@@ -120,6 +122,9 @@ fun LibraryScreen(
     var activeFilter by remember { mutableStateOf(LibraryFilter.ALL) }
     var showFolderDialog by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val repository = (context.applicationContext as SynapseApp).repository
+
     // Detail-Ansichten (Drilldown)
     var selectedAlbum by remember { mutableStateOf<Album?>(null) }
     var selectedArtist by remember { mutableStateOf<Artist?>(null) }
@@ -158,7 +163,8 @@ fun LibraryScreen(
                 id = index.toLong(),
                 name = entry.key,
                 trackCount = entry.value.size,
-                albumCount = albumCount
+                albumCount = albumCount,
+                imageUri = repository.getCachedArtistImage(entry.key)
             )
         }.sortedBy { it.name }
     }
@@ -779,7 +785,7 @@ fun ArtistListItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Stylischer runder Avatar
+            // Stylischer runder Avatar (Artist-Bild falls vorhanden, sonst Icon)
             Box(
                 modifier = Modifier
                     .size(50.dp)
@@ -791,12 +797,21 @@ fun ArtistListItem(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(28.dp)
-                )
+                if (artist.imageUri != null) {
+                    AsyncImage(
+                        model = artist.imageUri,
+                        contentDescription = artist.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(14.dp))
@@ -1247,6 +1262,16 @@ private fun ArtistDetailView(
         allAlbums.filter { it.artist.equals(artist.name, ignoreCase = true) }
     }
 
+    // Artist-Bild laden, falls noch nicht gecacht (Deezer / Wikimedia Commons)
+    val context = LocalContext.current
+    var artistImageUri by remember(artist.name) { mutableStateOf(artist.imageUri) }
+    LaunchedEffect(artist.name) {
+        if (artistImageUri == null) {
+            val repo = (context.applicationContext as SynapseApp).repository
+            artistImageUri = repo.fetchArtistImage(artist.name)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1296,12 +1321,21 @@ private fun ArtistDetailView(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(54.dp)
-                        )
+                        if (artistImageUri != null) {
+                            AsyncImage(
+                                model = artistImageUri,
+                                contentDescription = artist.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(54.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))

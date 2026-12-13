@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -24,7 +25,8 @@ fun UpdateDialog(
     state: UpdateViewModel.State,
     onDownload: (GitHubRelease) -> Unit,
     onDismiss: () -> Unit,
-    onOpenPermissionSettings: () -> Unit
+    onOpenPermissionSettings: () -> Unit,
+    onOpenInBrowser: () -> Unit = {}
 ) {
     when (state) {
         is UpdateViewModel.State.UpdateAvailable -> {
@@ -143,6 +145,34 @@ fun UpdateDialog(
                 },
                 confirmButton = {
                     TextButton(onClick = onDismiss) { Text("OK") }
+                }
+            )
+        }
+
+        is UpdateViewModel.State.InstallFailed -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                containerColor = synapseSheetContainerColor(),
+                title = { Text("Installation nicht möglich", fontWeight = FontWeight.Bold) },
+                text = {
+                    Text(
+                        text = "Das System-Installationsfenster konnte nicht geöffnet werden. " +
+                            "Du kannst die APK stattdessen im Browser laden und von dort installieren.",
+                        fontSize = 14.sp
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = onOpenInBrowser,
+                        colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary)
+                    ) {
+                        Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Im Browser öffnen")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) { Text("Abbrechen") }
                 }
             )
         }

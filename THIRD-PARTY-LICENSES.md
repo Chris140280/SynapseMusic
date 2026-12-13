@@ -58,8 +58,10 @@ and is not shipped in the release APK.
 | Service | Purpose | License of service |
 |---|---|---|
 | MusicBrainz | Album metadata lookup | CC0 / open data |
-| Cover Art Archive | Album cover images | CC0 / public domain |
-| iTunes Search API | Cover fallback | Apple public API terms |
+| Cover Art Archive | Album cover images (front cover) | CC0 / public domain |
+| Deezer Public API | Album cover fallback, artist images, genre/year metadata | Deezer public API terms (free, keyless) |
+| iTunes Search API | Album cover fallback (high-res) | Apple public API terms |
+| Wikimedia Commons API | Artist images fallback | API CC0; images under per-file free licenses (CC-BY / CC-BY-SA / PD) |
 | Radio-Browser.info | Radio station directory | CC0 / open data |
 
 ---

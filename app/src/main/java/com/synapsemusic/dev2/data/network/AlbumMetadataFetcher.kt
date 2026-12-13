@@ -47,14 +47,32 @@ class AlbumMetadataFetcher(private val context: Context) {
         // 1. Primäre Open-Source-Suche via MusicBrainz & Cover Art Archive
         var result = searchMusicBrainz(cleanAlbum, cleanArtist, albumId)
 
-        // 2. Sekundäre Fallback-Suche via iTunes Open API (für hochauflösende Cover-Bilder falls MusicBrainz kein Bild hat)
+        // 2. Fallback über Deezer (keyless) — Cover + Basis-Metadaten
+        if (result == null || result.localCoverUri == null) {
+            val deezer = searchDeezerFallback(cleanAlbum, cleanArtist, albumId)
+            if (deezer != null) {
+                result = if (result != null) {
+                    result.copy(
+                        coverUrl = result.coverUrl ?: deezer.coverUrl,
+                        localCoverUri = result.localCoverUri ?: deezer.localCoverUri,
+                        genre = result.genre ?: deezer.genre,
+                        year = result.year ?: deezer.year,
+                        source = "${result.source} + Deezer"
+                    )
+                } else {
+                    deezer
+                }
+            }
+        }
+
+        // 3. Sekundäre Fallback-Suche via iTunes Open API (hochauflösende Cover, falls alles andere kein Bild liefert)
         if (result == null || result.localCoverUri == null) {
             val fallback = searchITunesFallback(cleanAlbum, cleanArtist, albumId)
             if (fallback != null) {
                 result = if (result != null) {
                     result.copy(
-                        coverUrl = fallback.coverUrl ?: result.coverUrl,
-                        localCoverUri = fallback.localCoverUri ?: result.localCoverUri,
+                        coverUrl = result.coverUrl ?: fallback.coverUrl,
+                        localCoverUri = result.localCoverUri ?: fallback.localCoverUri,
                         genre = result.genre ?: fallback.genre,
                         year = result.year ?: fallback.year,
                         source = "${result.source} + iTunes Cover Fallback"
@@ -196,6 +214,83 @@ class AlbumMetadataFetcher(private val context: Context) {
 
             val localUri = downloadAndSaveImage(selectedUrl, albumId)
             Pair(selectedUrl, localUri ?: Uri.parse(selectedUrl))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Keyless Fallback über die Deezer Public API: Alben-Suche liefert Cover (cover_xl),
+     * Release-Jahr und Genre ohne API-Key.
+     */
+    private fun searchDeezerFallback(
+        albumTitle: String,
+        artistName: String,
+        albumId: Long
+    ): OnlineAlbumMetadata? {
+        return try {
+            val query = buildString {
+                append("album:\"").append(albumTitle).append("\"")
+                if (artistName.isNotBlank() && !artistName.equals("Unbekannter Künstler", ignoreCase = true)) {
+                    append(" artist:\"").append(artistName).append("\"")
+                }
+            }
+            val encodedQuery = URLEncoder.encode(query, "UTF-8")
+            val deezerUrl = "https://api.deezer.com/search/album?q=$encodedQuery&limit=3"
+
+            val conn = (URL(deezerUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", AppConstants.USER_AGENT)
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+
+            if (conn.responseCode != 200) return null
+
+            val jsonText = conn.inputStream.bufferedReader().use { it.readText() }
+            val root = JSONObject(jsonText)
+            val data = root.optJSONArray("data") ?: return null
+            if (data.length() == 0) return null
+
+            val item = data.getJSONObject(0)
+            val title = item.optString("title", albumTitle)
+            val artist = item.optJSONObject("artist")?.optString("name", artistName) ?: artistName
+            val coverXl = item.optString("cover_xl").ifBlank { item.optString("cover_big") }
+            val releaseDate = item.optString("release_date", "")
+            val year = if (releaseDate.length >= 4) releaseDate.substring(0, 4) else null
+            val genreId = item.optInt("genre_id", -1)
+            val genre = if (genreId > 0) fetchDeezerGenreName(genreId) else null
+
+            var localCoverUri: Uri? = null
+            if (coverXl.isNotBlank()) {
+                localCoverUri = downloadAndSaveImage(coverXl, albumId)
+            }
+
+            OnlineAlbumMetadata(
+                title = title,
+                artist = artist,
+                year = year,
+                genre = genre,
+                coverUrl = coverXl.ifBlank { null },
+                localCoverUri = localCoverUri ?: coverXl.ifBlank { null }?.let { Uri.parse(it) },
+                source = "Deezer API"
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fetchDeezerGenreName(genreId: Int): String? {
+        return try {
+            val conn = (URL("https://api.deezer.com/genre/$genreId").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", AppConstants.USER_AGENT)
+                connectTimeout = 5000
+                readTimeout = 5000
+            }
+            if (conn.responseCode != 200) return null
+            val root = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            root.optString("name").ifBlank { null }
         } catch (_: Exception) {
             null
         }

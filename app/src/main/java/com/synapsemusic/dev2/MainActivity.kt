@@ -44,8 +44,10 @@ import com.synapsemusic.dev2.ui.screens.HomeScreen
 import com.synapsemusic.dev2.ui.screens.SettingsViewModel
 import com.synapsemusic.dev2.ui.theme.SynapseMusicTheme
 import com.synapsemusic.dev2.ui.widget.SynapseWidgetProvider
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -397,7 +399,12 @@ class MainActivity : ComponentActivity() {
                     onUpdateDownload = { release -> updateViewModel.downloadUpdate(release) },
                     onUpdateDismiss = { updateViewModel.dismiss() },
                     onUpdateOpenPermissionSettings = { updateViewModel.openInstallPermissionSettings() },
-                    onCheckForUpdate = { updateViewModel.checkForUpdate(force = true) }
+                    onUpdateOpenInBrowser = { updateViewModel.openReleaseInBrowser() },
+                    onCheckForUpdate = { updateViewModel.checkForUpdate(force = true) },
+                    widgetBackground = settingsViewModel.widgetBackground.collectAsState().value,
+                    widgetTextStyle = settingsViewModel.widgetTextStyle.collectAsState().value,
+                    onWidgetBackgroundSelect = { bg -> settingsViewModel.setWidgetBackground(bg) },
+                    onWidgetTextStyleSelect = { ts -> settingsViewModel.setWidgetTextStyle(ts) }
                 )
             }
         }
@@ -962,16 +969,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun updateWidgetState() {
-        val track = currentTrack.value
-        if (track != null) {
+    private fun updateWidgetState(includeArt: Boolean = true) {
+        val track = currentTrack.value ?: return
+        val controller = mediaController
+        lifecycleScope.launch {
+            val isLiked = withContext(Dispatchers.IO) {
+                runCatching {
+                    SynapseApp.instance.database.trackDao().getTrackByIdSync(track.id)?.isFavorite == true
+                }.getOrDefault(false)
+            }
             SynapseWidgetProvider.notifyStateChanged(
-                context = this,
+                context = this@MainActivity,
                 title = track.title,
                 artist = track.artist,
                 isPlaying = isPlaying.value,
                 isHiRes = track.quality.tier.name.startsWith("HI_RES"),
-                artUriString = track.albumArtUri?.toString()
+                artUriString = if (includeArt) track.albumArtUri?.toString() else null,
+                positionMs = controller?.currentPosition?.coerceAtLeast(0L) ?: currentPositionMs.value,
+                durationMs = controller?.duration?.coerceAtLeast(0L) ?: durationMs.value,
+                shuffleEnabled = controller?.shuffleModeEnabled ?: shuffleEnabled.value,
+                repeatMode = controller?.repeatMode ?: repeatMode.value,
+                isLiked = isLiked,
+                includeArt = includeArt
             )
         }
     }
@@ -979,10 +998,16 @@ class MainActivity : ComponentActivity() {
     private fun startProgressTracker() {
         progressUpdateJob?.cancel()
         progressUpdateJob = lifecycleScope.launch {
+            var tick = 0
             while (isActive) {
                 mediaController?.let {
                     currentPositionMs.value = it.currentPosition
+                    // Alle 5 s Widget-Fortschritt aktualisieren (ohne Cover neu zu laden)
+                    if (it.isPlaying && tick % 10 == 0) {
+                        updateWidgetState(includeArt = false)
+                    }
                 }
+                tick++
                 delay(500L)
             }
         }

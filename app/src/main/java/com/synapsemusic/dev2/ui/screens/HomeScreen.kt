@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.synapsemusic.dev2.data.network.OnlineAlbumMetadata
+import com.synapsemusic.dev2.data.preferences.WidgetBackground
+import com.synapsemusic.dev2.data.preferences.WidgetTextStyle
 import com.synapsemusic.dev2.data.repository.LibraryScanState
 import com.synapsemusic.dev2.model.Album
 import com.synapsemusic.dev2.model.AudioRoute
@@ -159,7 +161,12 @@ fun HomeScreen(
     onUpdateDownload: (com.synapsemusic.dev2.update.GitHubRelease) -> Unit = {},
     onUpdateDismiss: () -> Unit = {},
     onUpdateOpenPermissionSettings: () -> Unit = {},
+    onUpdateOpenInBrowser: () -> Unit = {},
     onCheckForUpdate: () -> Unit = {},
+    widgetBackground: WidgetBackground = WidgetBackground.OPAQUE,
+    widgetTextStyle: WidgetTextStyle = WidgetTextStyle.LIGHT_TEXT,
+    onWidgetBackgroundSelect: (WidgetBackground) -> Unit = {},
+    onWidgetTextStyleSelect: (WidgetTextStyle) -> Unit = {},
 ) {
     var selectedTab by remember { mutableStateOf(ScreenTab.LIBRARY) }
     var isNowPlayingExpanded by remember { mutableStateOf(false) }
@@ -177,7 +184,8 @@ fun HomeScreen(
         state = updateState,
         onDownload = onUpdateDownload,
         onDismiss = onUpdateDismiss,
-        onOpenPermissionSettings = onUpdateOpenPermissionSettings
+        onOpenPermissionSettings = onUpdateOpenPermissionSettings,
+        onOpenInBrowser = onUpdateOpenInBrowser
     )
 
     val matchingFavoriteStation = remember(currentTrack, favoriteRadioStations) {
@@ -460,6 +468,10 @@ fun HomeScreen(
                         onPauseOnUnplugToggle = onPauseOnUnplugToggle,
                         onHighResOffloadToggle = onHighResOffloadToggle,
                         onCheckForUpdate = onCheckForUpdate,
+                        widgetBackground = widgetBackground,
+                        widgetTextStyle = widgetTextStyle,
+                        onWidgetBackgroundSelect = onWidgetBackgroundSelect,
+                        onWidgetTextStyleSelect = onWidgetTextStyleSelect,
                     )
                 }
             }

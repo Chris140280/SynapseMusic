@@ -27,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.synapsemusic.dev2.data.preferences.WidgetBackground
+import com.synapsemusic.dev2.data.preferences.WidgetTextStyle
 import com.synapsemusic.dev2.model.MusicFolder
 import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
@@ -80,6 +82,10 @@ fun SettingsScreen(
     onPauseOnUnplugToggle: (Boolean) -> Unit = {},
     onHighResOffloadToggle: (Boolean) -> Unit = {},
     onCheckForUpdate: () -> Unit = {},
+    widgetBackground: WidgetBackground = WidgetBackground.OPAQUE,
+    widgetTextStyle: WidgetTextStyle = WidgetTextStyle.LIGHT_TEXT,
+    onWidgetBackgroundSelect: (WidgetBackground) -> Unit = {},
+    onWidgetTextStyleSelect: (WidgetTextStyle) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -508,7 +514,91 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // ==========================================
-        // 5. Über die App
+        // 5. Widgets
+        // ==========================================
+        SettingsCategoryHeader(title = "WIDGETS")
+
+        Text(
+            text = "Standard-Design der Homescreen-Widgets (Miniplayer 4x1, 4x2 und 2x2). Beim Platzieren kann jedes Widget einzeln abweichen.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        Text(
+            text = "Hintergrund",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+
+        SettingsGroupCard {
+            WidgetThemeOption(
+                icon = Icons.Default.WebAsset,
+                title = "Deckend",
+                subtitle = "Solider dunkler Hintergrund (Standard)",
+                selected = widgetBackground == WidgetBackground.OPAQUE,
+                onSelect = { onWidgetBackgroundSelect(WidgetBackground.OPAQUE) }
+            )
+            HorizontalDivider(color = synapseGlassDividerColor(), modifier = Modifier.padding(horizontal = 14.dp))
+            WidgetThemeOption(
+                icon = Icons.Default.Opacity,
+                title = "Halbtransparent",
+                subtitle = "Transluzenter Hintergrund, Homescreen scheint durch",
+                selected = widgetBackground == WidgetBackground.SEMI_TRANSPARENT,
+                onSelect = { onWidgetBackgroundSelect(WidgetBackground.SEMI_TRANSPARENT) }
+            )
+            HorizontalDivider(color = synapseGlassDividerColor(), modifier = Modifier.padding(horizontal = 14.dp))
+            WidgetThemeOption(
+                icon = Icons.Default.Texture,
+                title = "Transparent",
+                subtitle = "Kein Hintergrund — nur Cover, Titel und Steuerung",
+                selected = widgetBackground == WidgetBackground.TRANSPARENT,
+                onSelect = { onWidgetBackgroundSelect(WidgetBackground.TRANSPARENT) }
+            )
+            HorizontalDivider(color = synapseGlassDividerColor(), modifier = Modifier.padding(horizontal = 14.dp))
+            WidgetThemeOption(
+                icon = Icons.Default.LightMode,
+                title = "Hell",
+                subtitle = "Heller, halbtransparenter Hintergrund — gut auf hellen Homescreens",
+                selected = widgetBackground == WidgetBackground.LIGHT,
+                onSelect = { onWidgetBackgroundSelect(WidgetBackground.LIGHT) }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "Textfarbe",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+
+        SettingsGroupCard {
+            WidgetThemeOption(
+                icon = Icons.Default.TextFields,
+                title = "Hell (weiß)",
+                subtitle = "Standard — gut auf dunklen Hintergründen",
+                selected = widgetTextStyle == WidgetTextStyle.LIGHT_TEXT,
+                onSelect = { onWidgetTextStyleSelect(WidgetTextStyle.LIGHT_TEXT) }
+            )
+            HorizontalDivider(color = synapseGlassDividerColor(), modifier = Modifier.padding(horizontal = 14.dp))
+            WidgetThemeOption(
+                icon = Icons.Default.FormatColorText,
+                title = "Dunkel",
+                subtitle = "Dunkle Schrift — gut auf hellen/transparenten Hintergründen",
+                selected = widgetTextStyle == WidgetTextStyle.DARK_TEXT,
+                onSelect = { onWidgetTextStyleSelect(WidgetTextStyle.DARK_TEXT) }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ==========================================
+        // 6. Über die App
         // ==========================================
         SettingsCategoryHeader(title = "ÜBER DIE APP")
 
@@ -652,6 +742,52 @@ private fun SettingsGroupCard(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(vertical = 4.dp), content = content)
+    }
+}
+
+@Composable
+private fun WidgetThemeOption(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onSelect: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (selected) SynapsePrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = SynapsePrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 

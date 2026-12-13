@@ -22,6 +22,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         data class Downloading(val percent: Int, val downloadedBytes: Long, val totalBytes: Long) : State()
         data class DownloadDone(val file: File) : State()
         data class InstallReady(val file: File) : State()
+        data class InstallFailed(val release: GitHubRelease) : State()
         data class Error(val message: String) : State()
         object UpToDate : State()
     }
@@ -30,6 +31,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     val state: StateFlow<State> = _state.asStateFlow()
 
     private var lastCheckTime = 0L
+    private var currentRelease: GitHubRelease? = null
 
     fun checkForUpdate(force: Boolean = false) {
         val now = System.currentTimeMillis()
@@ -40,6 +42,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
             _state.value = State.Checking
             when (val result = GitHubUpdateChecker.checkForUpdate(BuildConfig.VERSION_NAME)) {
                 is UpdateCheckResult.UpdateAvailable -> {
+                    currentRelease = result.release
                     if (result.release.apkDownloadUrl != null) {
                         _state.value = State.UpdateAvailable(result.release)
                     } else {
@@ -56,6 +59,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun downloadUpdate(release: GitHubRelease) {
+        currentRelease = release
         val url = release.apkDownloadUrl ?: run {
             _state.value = State.Error("Kein Download-Link verfügbar")
             return
@@ -82,8 +86,23 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
             _state.value = State.Error("Bitte erlaube \"Installieren unbekannter Apps\" in den Systemeinstellungen.")
             return
         }
+        val release = currentRelease
         val ok = UpdateInstaller.installApk(context, file)
-        _state.value = if (ok) State.InstallReady(file) else State.Error("Installations-Session konnte nicht gestartet werden")
+        _state.value = if (ok) {
+            State.InstallReady(file)
+        } else if (release != null) {
+            State.InstallFailed(release)
+        } else {
+            State.Error("Installations-Session konnte nicht gestartet werden")
+        }
+    }
+
+    /** Fallback: APK bzw. Release-Seite im Browser öffnen. */
+    fun openReleaseInBrowser() {
+        val release = currentRelease ?: return
+        val url = release.apkDownloadUrl
+            ?: "https://github.com/Chris140280/SynapseMusic/releases/tag/${release.tagName}"
+        UpdateInstaller.openInBrowser(context, url)
     }
 
     fun openInstallPermissionSettings() {

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Widget-Design"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Gilt nur für dieses Widget. Andere Widgets bleiben unverändert."
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="HINTERGRUND"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/group_background"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp">
+
+            <RadioButton
+                android:id="@+id/radio_bg_opaque"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Deckend (dunkel)" />
+
+            <RadioButton
+                android:id="@+id/radio_bg_semi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Halbtransparent (dunkel)" />
+
+            <RadioButton
+                android:id="@+id/radio_bg_transparent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Transparent" />
+
+            <RadioButton
+                android:id="@+id/radio_bg_light"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Hell" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="TEXTFARBE"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/group_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp">
+
+            <RadioButton
+                android:id="@+id/radio_text_light"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Hell (weiß)" />
+
+            <RadioButton
+                android:id="@+id/radio_text_dark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Dunkel" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_cancel"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Abbrechen" />
+
+            <Button
+                android:id="@+id/btn_ok"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Hinzufügen" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

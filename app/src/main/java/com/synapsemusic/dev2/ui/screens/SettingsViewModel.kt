@@ -9,9 +9,13 @@ import com.synapsemusic.dev2.model.ParametricEqConfig
 import com.synapsemusic.dev2.model.ParametricEqDefaults
 import com.synapsemusic.dev2.model.ToneEqConfig
 import com.synapsemusic.dev2.model.ToneEqDefaults
+import com.synapsemusic.dev2.data.preferences.WidgetBackground
+import com.synapsemusic.dev2.data.preferences.WidgetTextStyle
+import com.synapsemusic.dev2.data.preferences.WidgetThemePreferences
 import com.synapsemusic.dev2.player.EqualizerManager
 import com.synapsemusic.dev2.ui.theme.AppColorTheme
 import com.synapsemusic.dev2.ui.theme.AppThemeMode
+import com.synapsemusic.dev2.ui.widget.SynapseWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +32,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val bitPerfectEnabled: StateFlow<Boolean> = app.repository.bitPerfectEnabled
     val pauseOnUnplug: StateFlow<Boolean> = app.repository.pauseOnUnplug
     val highResOffload: StateFlow<Boolean> = app.repository.highResOffload
+
+    private val widgetThemePreferences = WidgetThemePreferences(application)
+    val widgetBackground: StateFlow<WidgetBackground> = widgetThemePreferences.background
+    val widgetTextStyle: StateFlow<WidgetTextStyle> = widgetThemePreferences.textStyle
+
+    fun setWidgetBackground(background: WidgetBackground) {
+        widgetThemePreferences.saveGlobal(background, widgetThemePreferences.textStyle.value)
+        SynapseWidgetProvider.refreshAllWidgets(getApplication<Application>().applicationContext)
+    }
+
+    fun setWidgetTextStyle(textStyle: WidgetTextStyle) {
+        widgetThemePreferences.saveGlobal(widgetThemePreferences.background.value, textStyle)
+        SynapseWidgetProvider.refreshAllWidgets(getApplication<Application>().applicationContext)
+    }
 
     fun setAutoFetchMetadataEnabled(enabled: Boolean) {
         viewModelScope.launch {

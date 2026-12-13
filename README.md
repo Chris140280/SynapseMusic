@@ -2,7 +2,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android_8.0+_(API_26+)-brightgreen.svg)](https://developer.android.com)
-[![Language](https://img.shields.io/badge/Kotlin-2.0+-purple.svg)](https://kotlinlang.org)
+[![Language](https://img.shields.io/badge/Kotlin-2.2+-purple.svg)](https://kotlinlang.org)
 [![UI](https://img.shields.io/badge/Jetpack_Compose-Material_3-orange.svg)](https://developer.android.com/jetpack/compose)
 [![Audio Engine](https://img.shields.io/badge/Media3-ExoPlayer_Hi--Res-gold.svg)](https://developer.android.com/media/media3)
 [![Developer](https://img.shields.io/badge/Developer-CHFDev_(Christian_Franke)-blueviolet.svg)](#entwickler)
@@ -20,7 +20,7 @@ Lade die neueste APK direkt von den [GitHub Releases](https://github.com/Chris14
 2. Auf dem Android-Gerät unter **Einstellungen → Sicherheit → "Installieren unbekannter Apps"** die Berechtigung für deinen Browser/Dateimanager erlauben
 3. Die APK öffnen und die Installation bestätigen
 
-> **Hinweis:** Synapse Music ist nicht im Google Play Store verfügbar. Die App prüft beim Start automatisch auf neue Releases und bietet ein In-App-Update an.
+> **Hinweis:** Synapse Music ist nicht im Google Play Store verfügbar. Die App prüft beim Start automatisch auf neue Releases und bietet ein In-App-Update an (System-Paketinstaller; bei Bedarf Fallback „Im Browser öffnen“ und automatischem Neustart nach der Installation).
 
 ---
 
@@ -54,11 +54,17 @@ Lade die neueste APK direkt von den [GitHub Releases](https://github.com/Chris14
 * **Now Playing Screen**: Ausfahrbare Großansicht mit gestochen scharfem Album-Artwork, interaktiver Seekbar und Audiocodec-Badges.
 * **Such- & Filterleiste**: Sofortige Filterung nach Hi-Res Audio, Titeln, Alben und Künstlern.
 
-### 6. 📱 Homescreen Miniplayer Widget
-* **Direkt auf dem Startbildschirm platzierbar**: Resizable (z. B. 4x1 oder 4x2 Zellen).
-* **Vollständige Mediensteuerung**: Vorheriger Titel, Play/Pause-Umschaltung, Nächster Titel direkt vom Homescreen.
+### 6. 📱 Homescreen Miniplayer Widgets (3 Größen)
+* **4x1, 4x2 und 2x2**: Kompaktes, mittleres und großes Widget — alle direkt auf dem Startbildschirm platzierbar und in der Größe veränderbar.
+* **Vollständige Mediensteuerung**: Vorheriger Titel, Play/Pause, Nächster Titel; im 4x2-Widget zusätzlich **Shuffle, Repeat (Aus/Alle/Einer) und Favorit (Like)**, dazu ein **Fortschrittsbalken**, der auch im Hintergrund alle 5 s aktualisiert wird.
+* **Konfigurierbare Themes**: Hintergrund **deckend / halbtransparent / transparent / hell** und Textfarbe **hell / dunkel** — global in den Einstellungen oder **pro Widget beim Platzieren** (Konfigurations-Dialog). Gerundete Cover-Ecken (API 31+).
 * **Echtzeit-Synchronisierung**: Automatische Anzeige des aktuellen Titels, Künstlers, Album-Artworks und Hi-Res Badges über Broadcast-Updates des PlaybackServices.
 * **Ein-Klick-Sprung**: Ein Tippen auf das Widget öffnet die App sofort im aktuellen Wiedergabekontext.
+
+### 7. 🖼️ Online-Metadaten, Cover & Artist-Bilder
+* **Mehrere Cover-Anbieter**: MusicBrainz + Cover Art Archive (CC0), **Deezer Public API** und iTunes Search API als Fallbacks — keyless und ohne Tracking.
+* **Artist-Bilder**: Automatischer Abruf von Künstlerfotos über **Deezer** und **Wikimedia Commons** (Fallback), lokal gecacht und in der Interpreten-Ansicht angezeigt.
+* **Auto-Fetch**: Beim Einlesen der Mediathek werden fehlende Album-Cover, Genres, Jahre und Artist-Bilder automatisch nachgeladen; manuelle Suche pro Album in der Mediathek.
 
 ---
 
@@ -71,42 +77,24 @@ SynapseMusic/
 ├── app/
 │   └── src/main/
 │       ├── AndroidManifest.xml
-│       └── java/dev/chf/synapsemusic/
+│       └── java/com/synapsemusic/dev2/
 │           ├── SynapseApp.kt                 # Application Context & DI
 │           ├── MainActivity.kt               # Jetpack Compose Host & Controller
-│           ├── model/
-│           │   ├── Track.kt                  # Domain-Modell Track
-│           │   ├── Album.kt                  # Domain-Modell Album
-│           │   ├── Artist.kt                 # Domain-Modell Künstler
-│           │   ├── AudioQuality.kt           # Hi-Res Klassifizierung (Bitrate/kHz/Bit)
-│           │   └── AudioRoute.kt             # Audio-Routing (Kabel, USB-DAC, BT, Speaker)
+│           ├── model/                        # Domain-Modelle (Track, Album, Artist, AudioQuality, AudioRoute, EQ-Konfigs)
 │           ├── data/
-│           │   ├── db/
-│           │   │   ├── AppDatabase.kt        # Room Datenbank
-│           │   │   ├── TrackDao.kt           # SQLite Queries & Flow Caching
-│           │   │   └── TrackEntity.kt        # Tabellenschema
-│           │   ├── scanner/
-│           │   │   └── MediaStoreScanner.kt  # MediaStore & MediaExtractor Scanner
-│           │   └── repository/
-│           │       └── MusicRepository.kt    # Single Source of Truth
-│           ├── player/
-│           │   ├── PlaybackService.kt        # Android Media3 MediaSessionService
-│           │   ├── HiResAudioEngine.kt       # ExoPlayer Float & Offload Setup
-│           │   └── AudioOutputManager.kt     # AudioDeviceCallback & Becoming-Noisy Listener
-│           ├── network/
-│           │   └── LocalMusicTransferServer.kt # Lokaler HTTP Server für Web-Upload
+│           │   ├── db/                       # Room Datenbank (AppDatabase, TrackDao, TrackEntity, ...)
+│           │   ├── scanner/                  # MediaStoreScanner
+│           │   ├── network/                  # AlbumMetadataFetcher & ArtistImageFetcher (MusicBrainz/CAA, Deezer, iTunes, Wikimedia)
+│           │   ├── preferences/              # MusicFolderPreferences, PlaybackStatePreferences, WidgetThemePreferences
+│           │   └── repository/               # MusicRepository u.a. (Single Source of Truth)
+│           ├── player/                     # PlaybackService, HiResAudioEngine, AudioOutputManager, EQ
+│           ├── update/                     # In-App-Update (GitHub Releases, ApkDownloader, PackageInstaller, Browser-Fallback)
+│           ├── network/                    # LocalMusicTransferServer (Wi-Fi Web-Upload)
 │           └── ui/
 │               ├── theme/                    # Material 3 Themes, Farben & Typo
-│               ├── components/
-│               │   ├── HiResBadge.kt         # Goldener Hi-Res / Lossless Indikator
-│               │   ├── AudioRouteChip.kt     # Geräteausgabe-Chip (Kabel/BT/DAC)
-│               │   └── MiniPlayer.kt         # Kompakte untere Wiedergabeleiste
-│               └── screens/
-│                   ├── HomeScreen.kt         # Hauptcontainer & Navigation
-│                   ├── LibraryScreen.kt      # Mediathek & Filtersuche
-│                   ├── NowPlayingScreen.kt   # Großansicht Wiedergabe
-│                   ├── TransferScreen.kt     # Wi-Fi Webserver Verwaltung
-│                   └── SettingsScreen.kt     # Audioeinstellungen & App-Info
+│               ├── components/               # HiResBadge, AudioRouteChip, MiniPlayer, EQ-Panels
+│               ├── widget/                   # Homescreen-Widgets (4x1/4x2/2x2) + Theme-Konfiguration
+               └── screens/                  # Home, Library, NowPlaying, Audiobook, Settings
 ```
 
 ---

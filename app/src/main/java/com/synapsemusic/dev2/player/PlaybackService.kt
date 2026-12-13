@@ -38,8 +38,11 @@ import com.synapsemusic.dev2.model.ToneEqConfig
 import com.synapsemusic.dev2.ui.widget.SynapseWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -1025,9 +1028,20 @@ class PlaybackService : MediaLibraryService() {
                 saveCurrentPlaybackState()
             }
         })
+
+        // Widget-Fortschritt auch im Hintergrund aktualisieren (alle 5 s während Wiedergabe)
+        widgetProgressJob = serviceScope.launch {
+            while (isActive) {
+                delay(WIDGET_PROGRESS_TICK_MS)
+                if (audioEngine.player.isPlaying) {
+                    updateWidget(includeArt = false)
+                }
+            }
+        }
     }
 
     private var fadeJob: kotlinx.coroutines.Job? = null
+    private var widgetProgressJob: Job? = null
 
     private fun fadeInOnTransition() {
         val player = audioEngine.player
@@ -1066,7 +1080,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun updateWidget() {
+    private fun updateWidget(includeArt: Boolean = true) {
         val currentItem = audioEngine.player.currentMediaItem
         val metadata = currentItem?.mediaMetadata
         val title = metadata?.title?.toString() ?: "Keine Wiedergabe"
@@ -1076,20 +1090,26 @@ class PlaybackService : MediaLibraryService() {
         val mediaId = currentItem?.mediaId
 
         serviceScope.launch(Dispatchers.IO) {
+            val player = audioEngine.player
             val trackId = AndroidAutoMediaHelper.extractTrackId(mediaId)
-            val isHiRes = if (trackId != null && trackId > 0L) {
-                val track = trackDao.getTrackByIdSync(trackId)
-                track != null && track.isHiRes()
+            val track = if (trackId != null && trackId > 0L) {
+                trackDao.getTrackByIdSync(trackId)
             } else {
-                false
+                null
             }
             SynapseWidgetProvider.notifyStateChanged(
                 context = this@PlaybackService,
                 title = title,
                 artist = artist,
                 isPlaying = isPlaying,
-                isHiRes = isHiRes,
-                artUriString = artUri
+                isHiRes = track != null && track.isHiRes(),
+                artUriString = artUri,
+                positionMs = player.currentPosition.coerceAtLeast(0L),
+                durationMs = player.duration.coerceAtLeast(0L),
+                shuffleEnabled = player.shuffleModeEnabled,
+                repeatMode = player.repeatMode,
+                isLiked = track?.isFavorite == true,
+                includeArt = includeArt
             )
         }
     }
@@ -1111,6 +1131,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        private const val WIDGET_PROGRESS_TICK_MS = 5000L
+
         private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
 
         const val ACTION_TOGGLE_PLAY = "com.synapsemusic.dev2.action.TOGGLE_PLAY"

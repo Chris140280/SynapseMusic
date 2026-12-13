@@ -11,6 +11,7 @@ import androidx.core.net.toUri
 import com.synapsemusic.dev2.data.db.TrackDao
 import com.synapsemusic.dev2.data.db.TrackEntity
 import com.synapsemusic.dev2.data.network.AlbumMetadataFetcher
+import com.synapsemusic.dev2.data.network.ArtistImageFetcher
 import com.synapsemusic.dev2.data.network.OnlineAlbumMetadata
 import com.synapsemusic.dev2.data.preferences.MusicFolderPreferences
 import com.synapsemusic.dev2.data.scanner.MediaStoreScanner
@@ -51,6 +52,13 @@ class MusicRepository(
     val folderPreferences = MusicFolderPreferences(context)
 
     private val metadataFetcher = AlbumMetadataFetcher(context)
+    private val artistImageFetcher = ArtistImageFetcher(context)
+
+    /** Gecachtes Artist-Bild (sofort verfügbar, null wenn noch nicht geladen). */
+    fun getCachedArtistImage(artistName: String): Uri? = artistImageFetcher.getCachedArtistImage(artistName)
+
+    /** Lädt das Artist-Bild von Deezer / Wikimedia Commons (lädt bei Bedarf herunter). */
+    suspend fun fetchArtistImage(artistName: String): Uri? = artistImageFetcher.fetchArtistImage(artistName)
 
     val selectedFolders: StateFlow<List<MusicFolder>> = folderPreferences.folders
     val isFilterByFolderEnabled: StateFlow<Boolean> = folderPreferences.isFilterEnabled
@@ -286,9 +294,11 @@ class MusicRepository(
             if (meta != null && (meta.localCoverUri != null || meta.coverUrl != null || !meta.genre.isNullOrBlank())) {
                 val artUriStr = meta.localCoverUri?.toString() ?: meta.coverUrl
                 trackDao.updateAlbumMetadata(albumId, artUriStr, meta.genre)
+                // Artist-Bild gleich mitladen (Deezer / Wikimedia Commons)
+                artistImageFetcher.fetchArtistImage(artistName)
                 Result.success(meta)
             } else {
-                Result.failure(Exception("Keine Metadaten oder Cover auf MusicBrainz / Cover Art Archive gefunden."))
+                Result.failure(Exception("Keine Metadaten oder Cover gefunden."))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -316,6 +326,19 @@ class MusicRepository(
                 }
                 // MusicBrainz Rate-Limiting berücksichtigen (1 Sekunde Pause)
                 delay(1000)
+            }
+
+            // Danach Artist-Bilder für alle eindeutigen Künstler laden (Deezer / Wikimedia Commons)
+            val distinctArtists = tracks
+                .map { it.artist }
+                .distinct()
+                .filter { it.isNotBlank() && !it.equals("Unbekannter Künstler", ignoreCase = true) }
+            var artistIndex = 0
+            distinctArtists.forEach { artist ->
+                artistIndex++
+                _autoFetchProgress.value = "Suche Artist-Bild ($artistIndex/${distinctArtists.size}): $artist"
+                artistImageFetcher.fetchArtistImage(artist)
+                delay(500)
             }
             _autoFetchProgress.value = null
             updatedCount

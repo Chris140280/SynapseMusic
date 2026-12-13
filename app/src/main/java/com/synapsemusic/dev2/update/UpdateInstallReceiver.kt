@@ -14,7 +14,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
 
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val message = when (status) {
-            PackageInstaller.STATUS_SUCCESS -> "Update erfolgreich installiert"
+            PackageInstaller.STATUS_SUCCESS -> "Update erfolgreich installiert — App wird neu gestartet"
             PackageInstaller.STATUS_PENDING_USER_ACTION -> null // System-Dialog wird angezeigt
             PackageInstaller.STATUS_FAILURE -> "Installation fehlgeschlagen"
             PackageInstaller.STATUS_FAILURE_ABORTED -> "Installation abgebrochen"
@@ -28,6 +28,16 @@ class UpdateInstallReceiver : BroadcastReceiver() {
 
         if (message != null) {
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+
+        // Nach erfolgreichem Update die App neu starten
+        if (status == PackageInstaller.STATUS_SUCCESS) {
+            try {
+                val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                launchIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (launchIntent != null) context.startActivity(launchIntent)
+            } catch (_: Exception) {
+            }
         }
 
         // Aufräumen der heruntergeladenen APK

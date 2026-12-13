@@ -40,7 +40,8 @@ data class Artist(
     val id: Long,
     val name: String,
     val trackCount: Int,
-    val albumCount: Int
+    val albumCount: Int,
+    val imageUri: Uri? = null
 )
 
 data class Genre(

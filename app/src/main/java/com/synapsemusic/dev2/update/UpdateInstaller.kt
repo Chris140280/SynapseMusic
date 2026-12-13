@@ -42,10 +42,9 @@ object UpdateInstaller {
 
         return try {
             val packageInstaller = context.packageManager.packageInstaller
+            // Default USER_ACTION_REQUIRED: session.commit() öffnet den System-Paketinstaller.
+            // USER_ACTION_NOT_REQUIRED (ab API 31) würde den Dialog unterdrücken.
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-            }
             val sessionId = packageInstaller.createSession(params)
             val session = packageInstaller.openSession(sessionId)
 
@@ -71,6 +70,17 @@ object UpdateInstaller {
             true
         } catch (e: Exception) {
             false
+        }
+    }
+
+    /** Öffnet eine URL (APK-Download oder Release-Seite) im Browser — Fallback für den Installer. */
+    fun openInBrowser(context: Context, url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
         }
     }
 
