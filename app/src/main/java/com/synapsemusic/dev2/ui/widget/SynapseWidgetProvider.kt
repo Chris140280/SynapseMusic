@@ -95,10 +95,13 @@ open class SynapseWidgetProvider : AppWidgetProvider() {
             ACTION_LIKE -> dispatchMediaCommand(context) { player ->
                 val trackId = AndroidAutoMediaHelper.extractTrackId(player.currentMediaItem?.mediaId)
                 if (trackId != null && trackId > 0L) {
-                    val dao = SynapseApp.instance.database.trackDao()
-                    val entity = dao.getTrackByIdSync(trackId)
-                    if (entity != null) {
-                        dao.setFavorite(trackId, !entity.isFavorite)
+                    // Room-Zugriff nicht auf dem Main-Thread
+                    CoroutineScope(Dispatchers.IO).launch {
+                        val dao = SynapseApp.instance.database.trackDao()
+                        val entity = dao.getTrackByIdSync(trackId)
+                        if (entity != null) {
+                            dao.setFavorite(trackId, !entity.isFavorite)
+                        }
                     }
                 }
             }

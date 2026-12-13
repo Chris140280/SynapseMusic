@@ -1081,16 +1081,21 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun updateWidget(includeArt: Boolean = true) {
-        val currentItem = audioEngine.player.currentMediaItem
+        // Alle Player-Lesezugriffe müssen auf dem Main-Thread erfolgen (ExoPlayer Thread-Check)
+        val player = audioEngine.player
+        val currentItem = player.currentMediaItem
         val metadata = currentItem?.mediaMetadata
         val title = metadata?.title?.toString() ?: "Keine Wiedergabe"
         val artist = metadata?.artist?.toString() ?: "Synapse Music • CHFDev (Christian Franke)"
         val artUri = metadata?.artworkUri?.toString()
-        val isPlaying = audioEngine.player.isPlaying
+        val isPlaying = player.isPlaying
         val mediaId = currentItem?.mediaId
+        val positionMs = player.currentPosition.coerceAtLeast(0L)
+        val durationMs = player.duration.coerceAtLeast(0L)
+        val shuffleEnabled = player.shuffleModeEnabled
+        val repeatMode = player.repeatMode
 
         serviceScope.launch(Dispatchers.IO) {
-            val player = audioEngine.player
             val trackId = AndroidAutoMediaHelper.extractTrackId(mediaId)
             val track = if (trackId != null && trackId > 0L) {
                 trackDao.getTrackByIdSync(trackId)
@@ -1104,10 +1109,10 @@ class PlaybackService : MediaLibraryService() {
                 isPlaying = isPlaying,
                 isHiRes = track != null && track.isHiRes(),
                 artUriString = artUri,
-                positionMs = player.currentPosition.coerceAtLeast(0L),
-                durationMs = player.duration.coerceAtLeast(0L),
-                shuffleEnabled = player.shuffleModeEnabled,
-                repeatMode = player.repeatMode,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                shuffleEnabled = shuffleEnabled,
+                repeatMode = repeatMode,
                 isLiked = track?.isFavorite == true,
                 includeArt = includeArt
             )
