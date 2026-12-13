@@ -87,7 +87,10 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
         val release = currentRelease
-        val ok = UpdateInstaller.installApk(context, file)
+        // Primär: System-Paketinstaller direkt per ACTION_VIEW öffnen (zuverlässig)
+        // Fallback: PackageInstaller-Session
+        val ok = UpdateInstaller.openWithSystemInstaller(context, file) ||
+            UpdateInstaller.installApk(context, file)
         _state.value = if (ok) {
             State.InstallReady(file)
         } else if (release != null) {

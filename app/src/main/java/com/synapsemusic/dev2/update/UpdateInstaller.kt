@@ -33,6 +33,30 @@ object UpdateInstaller {
     }
 
     /**
+     * Öffnet den System-Paketinstaller direkt per ACTION_VIEW + FileProvider.
+     * Zuverlässiger als die PackageInstaller-Session (öffnet auf allen OEMs den Dialog).
+     * Die APK liegt im app-privaten Cache — es wird keine Speicherberechtigung benötigt.
+     */
+    fun openWithSystemInstaller(context: Context, apkFile: File): Boolean {
+        if (!apkFile.exists() || apkFile.length() <= 0L) return false
+        return try {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                apkFile
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
      * Startet die System-Installations-Session für die heruntergeladene APK.
      * Die APK muss mit demselben Signatur-Key signiert sein wie die laufende App,
      * sonst verweigert Android die Installation.
