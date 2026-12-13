@@ -31,11 +31,13 @@ import com.synapsemusic.dev2.model.AudiobookChapter
 import com.synapsemusic.dev2.model.ChapterSortOrder
 import com.synapsemusic.dev2.model.ParametricEqConfig
 import com.synapsemusic.dev2.model.RadioStation
+import com.synapsemusic.dev2.model.ToneEqConfig
 import com.synapsemusic.dev2.model.Track
 import com.synapsemusic.dev2.network.LocalMusicTransferServer
 import com.synapsemusic.dev2.network.ServerState
 import com.synapsemusic.dev2.player.AndroidAutoMediaHelper
 import com.synapsemusic.dev2.player.AudioOutputManager
+import com.synapsemusic.dev2.player.PlaybackLogic
 import com.synapsemusic.dev2.player.PlaybackService
 import com.synapsemusic.dev2.player.SynapseArtworkProvider
 import com.synapsemusic.dev2.ui.screens.HomeScreen
@@ -81,6 +83,10 @@ class MainActivity : ComponentActivity() {
     private val playbackError = MutableStateFlow<String?>(null)
     private val currentPositionMs = MutableStateFlow(0L)
     private val durationMs = MutableStateFlow(0L)
+    private val shuffleEnabled = MutableStateFlow(false)
+    private val repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)
+    private val queueTracks = MutableStateFlow<List<Track>>(emptyList())
+    private val currentQueueIndex = MutableStateFlow(0)
     private val currentRoute = MutableStateFlow(
         AudioRoute(AudioRouteType.SPEAKER, "Smartphone Lautsprecher", isHiResCapable = false)
     )
@@ -190,6 +196,14 @@ class MainActivity : ComponentActivity() {
                     currentPositionMs = currentPositionMs.collectAsState().value,
                     durationMs = durationMs.collectAsState().value,
                     currentRoute = currentRoute.collectAsState().value,
+                    shuffleEnabled = shuffleEnabled.collectAsState().value,
+                    repeatMode = repeatMode.collectAsState().value,
+                    queueTracks = queueTracks.collectAsState().value,
+                    currentQueueIndex = currentQueueIndex.collectAsState().value,
+                    onShuffleToggle = { toggleShuffle() },
+                    onRepeatCycle = { cycleRepeatMode() },
+                    onQueueItemClick = { index -> playQueueItem(index) },
+                    onQueueItemRemove = { index -> removeQueueItem(index) },
                     serverState = serverState.collectAsState().value,
                     favoriteRadioStations = favoriteRadioStations.collectAsState().value,
                     currentRadioStation = currentRadioStation.collectAsState().value,
@@ -330,6 +344,42 @@ class MainActivity : ComponentActivity() {
                             applyParametricEqOnService(config)
                         }
                     },
+                    toneEqConfig = settingsViewModel.toneEqConfig.collectAsState().value,
+                    onToneToggle = { enabled ->
+                        settingsViewModel.setToneEnabled(enabled) { config ->
+                            applyToneEqOnService(config)
+                        }
+                    },
+                    onVolumeChange = { volumeDb ->
+                        settingsViewModel.setVolumeDb(volumeDb) { config ->
+                            applyToneEqOnService(config)
+                        }
+                    },
+                    onBassChange = { bassDb ->
+                        settingsViewModel.setBassDb(bassDb) { config ->
+                            applyToneEqOnService(config)
+                        }
+                    },
+                    onTrebleChange = { trebleDb ->
+                        settingsViewModel.setTrebleDb(trebleDb) { config ->
+                            applyToneEqOnService(config)
+                        }
+                    },
+                    onGraphicBandChange = { index, gain ->
+                        settingsViewModel.setGraphicBandGain(index, gain) { config ->
+                            applyToneEqOnService(config)
+                        }
+                    },
+                    onGraphicPresetSelect = { presetIndex ->
+                        settingsViewModel.setGraphicPreset(presetIndex) { config ->
+                            applyToneEqOnService(config)
+                        }
+                    },
+                    onToneReset = {
+                        settingsViewModel.resetToneEq { config ->
+                            applyToneEqOnService(config)
+                        }
+                    },
                     bitPerfectEnabled = settingsViewModel.bitPerfectEnabled.collectAsState().value,
                     pauseOnUnplug = settingsViewModel.pauseOnUnplug.collectAsState().value,
                     highResOffload = settingsViewModel.highResOffload.collectAsState().value,
@@ -359,6 +409,7 @@ class MainActivity : ComponentActivity() {
         controllerFuture.addListener({
             mediaController = controllerFuture.get()
             applyParametricEqOnService(settingsViewModel.parametricEqConfig.value)
+            applyToneEqOnService(settingsViewModel.toneEqConfig.value)
             applyAudioOffloadOnService(settingsViewModel.highResOffload.value)
             syncInitialPlayerState()
             setupPlayerListener()
@@ -370,12 +421,53 @@ class MainActivity : ComponentActivity() {
         isPlaying.value = controller.isPlaying
         isBuffering.value = controller.playbackState == Player.STATE_BUFFERING
         durationMs.value = controller.duration.coerceAtLeast(0L)
+        shuffleEnabled.value = controller.shuffleModeEnabled
+        repeatMode.value = controller.repeatMode
+        syncQueueState()
         if (controller.isPlaying) {
             startProgressTracker()
         }
         resolveTrackFromMediaItem(controller.currentMediaItem)?.let { resolved ->
             currentTrack.value = resolved
             currentRadioStation.value = if (resolved.isRadio) findRadioStationForTrack(resolved) else null
+        }
+    }
+
+    private fun syncQueueState() {
+        val controller = mediaController ?: return
+        val count = controller.mediaItemCount
+        if (count <= 0) {
+            queueTracks.value = emptyList()
+            currentQueueIndex.value = 0
+            return
+        }
+        queueTracks.value = (0 until count).mapNotNull { idx ->
+            resolveTrackFromMediaItem(controller.getMediaItemAt(idx))
+        }
+        currentQueueIndex.value = controller.currentMediaItemIndex.coerceIn(0, count - 1)
+    }
+
+    private fun toggleShuffle() {
+        val controller = mediaController ?: return
+        controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+    }
+
+    private fun cycleRepeatMode() {
+        val controller = mediaController ?: return
+        controller.repeatMode = PlaybackLogic.nextRepeatMode(controller.repeatMode)
+    }
+
+    private fun playQueueItem(index: Int) {
+        val controller = mediaController ?: return
+        if (index in 0 until controller.mediaItemCount) {
+            controller.seekToDefaultPosition(index)
+        }
+    }
+
+    private fun removeQueueItem(index: Int) {
+        val controller = mediaController ?: return
+        if (index in 0 until controller.mediaItemCount) {
+            controller.removeMediaItem(index)
         }
     }
 
@@ -424,12 +516,25 @@ class MainActivity : ComponentActivity() {
                     currentRadioStation.value = if (resolved?.isRadio == true) findRadioStationForTrack(resolved) else null
                 }
                 durationMs.value = mediaController?.duration?.coerceAtLeast(0L) ?: 0L
+                syncQueueState()
                 updateWidgetState()
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 isBuffering.value = playbackState == Player.STATE_BUFFERING
                 durationMs.value = mediaController?.duration?.coerceAtLeast(0L) ?: 0L
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                shuffleEnabled.value = shuffleModeEnabled
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                this@MainActivity.repeatMode.value = repeatMode
+            }
+
+            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                syncQueueState()
             }
 
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
@@ -756,6 +861,14 @@ class MainActivity : ComponentActivity() {
         val controller = mediaController ?: return
         controller.sendCustomCommand(
             SessionCommand(PlaybackService.COMMAND_APPLY_PARAMETRIC_EQ, Bundle.EMPTY),
+            config.toBundle()
+        )
+    }
+
+    private fun applyToneEqOnService(config: ToneEqConfig) {
+        val controller = mediaController ?: return
+        controller.sendCustomCommand(
+            SessionCommand(PlaybackService.COMMAND_APPLY_TONE_EQ, Bundle.EMPTY),
             config.toBundle()
         )
     }

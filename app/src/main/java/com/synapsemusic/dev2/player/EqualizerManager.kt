@@ -6,6 +6,8 @@ import com.synapsemusic.dev2.model.EqFilterType
 import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
 import com.synapsemusic.dev2.model.ParametricEqDefaults
+import com.synapsemusic.dev2.model.ToneEqConfig
+import com.synapsemusic.dev2.model.ToneEqDefaults
 
 class EqualizerManager(context: Context) {
     private val prefs: SharedPreferences =
@@ -16,6 +18,7 @@ class EqualizerManager(context: Context) {
     fun attachProcessor(audioProcessor: ParametricEqAudioProcessor) {
         processor = audioProcessor
         audioProcessor.updateConfig(loadConfig())
+        audioProcessor.updateToneConfig(loadToneConfig())
     }
 
     fun loadConfig(): ParametricEqConfig {
@@ -80,6 +83,71 @@ class EqualizerManager(context: Context) {
         processor?.updateConfig(config)
     }
 
+    fun loadToneConfig(): ToneEqConfig {
+        val enabled = prefs.getBoolean(PREF_TONE_ENABLED, true)
+        val volumeDb = prefs.getFloat(PREF_TONE_VOLUME_DB, 0f)
+            .coerceIn(ToneEqDefaults.MIN_VOLUME_DB, ToneEqDefaults.MAX_VOLUME_DB)
+        val bassDb = prefs.getFloat(PREF_TONE_BASS_DB, 0f)
+            .coerceIn(ToneEqDefaults.MIN_GAIN_DB, ToneEqDefaults.MAX_GAIN_DB)
+        val trebleDb = prefs.getFloat(PREF_TONE_TREBLE_DB, 0f)
+            .coerceIn(ToneEqDefaults.MIN_GAIN_DB, ToneEqDefaults.MAX_GAIN_DB)
+        val presetIndex = prefs.getInt(PREF_TONE_GEQ_PRESET, 0)
+
+        val bands = (0 until ToneEqDefaults.GRAPHIC_BAND_COUNT).map { idx ->
+            prefs.getFloat("$PREF_TONE_GEQ_BAND_PREFIX$idx", 0f)
+                .coerceIn(ToneEqDefaults.MIN_GAIN_DB, ToneEqDefaults.MAX_GAIN_DB)
+        }
+
+        return ToneEqConfig(
+            enabled = enabled,
+            volumeDb = volumeDb,
+            bassDb = bassDb,
+            trebleDb = trebleDb,
+            graphicBands = bands,
+            graphicPresetIndex = presetIndex
+        )
+    }
+
+    fun saveAndApplyToneConfig(config: ToneEqConfig) {
+        val editor = prefs.edit()
+        editor.putBoolean(PREF_TONE_ENABLED, config.enabled)
+        editor.putFloat(PREF_TONE_VOLUME_DB, config.volumeDb)
+        editor.putFloat(PREF_TONE_BASS_DB, config.bassDb)
+        editor.putFloat(PREF_TONE_TREBLE_DB, config.trebleDb)
+        editor.putInt(PREF_TONE_GEQ_PRESET, config.graphicPresetIndex)
+        config.graphicBands.forEachIndexed { idx, gain ->
+            editor.putFloat("$PREF_TONE_GEQ_BAND_PREFIX$idx", gain)
+        }
+        editor.apply()
+
+        processor?.updateToneConfig(config)
+    }
+
+    fun applyToneConfigToProcessorOnly(config: ToneEqConfig) {
+        processor?.updateToneConfig(config)
+    }
+
+    /**
+     * true, wenn EQ- oder Tone-DSP tatsächlich das Signal verändert.
+     * Bei aktivem DSP darf kein Audio-Offload genutzt werden, da dieser die
+     * AudioProcessor-Kette im AudioSink umgeht.
+     */
+    fun hasActiveDsp(): Boolean {
+        val peq = loadConfig()
+        val peqActive = peq.enabled && (
+            kotlin.math.abs(peq.preAmpDb) >= 0.01f ||
+                peq.bands.any { it.enabled && kotlin.math.abs(it.gainDb) >= 0.01f }
+            )
+        val tone = loadToneConfig()
+        val toneActive = tone.enabled && (
+            kotlin.math.abs(tone.volumeDb) >= 0.01f ||
+                kotlin.math.abs(tone.bassDb) >= 0.01f ||
+                kotlin.math.abs(tone.trebleDb) >= 0.01f ||
+                tone.graphicBands.any { kotlin.math.abs(it) >= 0.01f }
+            )
+        return peqActive || toneActive
+    }
+
     fun release() {
         processor = null
     }
@@ -89,5 +157,11 @@ class EqualizerManager(context: Context) {
         private const val PREF_PRESET = "eq_preset"
         private const val PREF_PREAMP_DB = "peq_preamp_db"
         private const val PREF_PEQ_BAND_PREFIX = "peq_band_"
+        private const val PREF_TONE_ENABLED = "tone_enabled"
+        private const val PREF_TONE_VOLUME_DB = "tone_volume_db"
+        private const val PREF_TONE_BASS_DB = "tone_bass_db"
+        private const val PREF_TONE_TREBLE_DB = "tone_treble_db"
+        private const val PREF_TONE_GEQ_PRESET = "tone_geq_preset"
+        private const val PREF_TONE_GEQ_BAND_PREFIX = "tone_geq_band_"
     }
 }

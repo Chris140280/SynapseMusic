@@ -34,6 +34,7 @@ import com.synapsemusic.dev2.data.db.TrackEntity
 import com.synapsemusic.dev2.data.network.RadioBrowserApi
 import com.synapsemusic.dev2.data.preferences.PlaybackStatePreferences
 import com.synapsemusic.dev2.model.ParametricEqConfig
+import com.synapsemusic.dev2.model.ToneEqConfig
 import com.synapsemusic.dev2.ui.widget.SynapseWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +90,7 @@ class PlaybackService : MediaLibraryService() {
                 val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                     .buildUpon()
                     .add(SessionCommand(COMMAND_APPLY_PARAMETRIC_EQ, Bundle.EMPTY))
+                    .add(SessionCommand(COMMAND_APPLY_TONE_EQ, Bundle.EMPTY))
                     .add(SessionCommand(COMMAND_RELOAD_EQ, Bundle.EMPTY))
                     .add(SessionCommand(COMMAND_SET_AUDIO_OFFLOAD, Bundle.EMPTY))
                     .add(SessionCommand(COMMAND_TOGGLE_FAVORITE, Bundle.EMPTY))
@@ -125,6 +127,10 @@ class PlaybackService : MediaLibraryService() {
                         val config = ParametricEqConfig.fromBundle(args)
                         audioEngine.applyParametricEqConfig(config)
                     }
+                    COMMAND_APPLY_TONE_EQ -> {
+                        val config = ToneEqConfig.fromBundle(args)
+                        audioEngine.applyToneEqConfig(config)
+                    }
                     COMMAND_RELOAD_EQ -> {
                         audioEngine.reloadParametricEqFromPrefs()
                     }
@@ -141,12 +147,7 @@ class PlaybackService : MediaLibraryService() {
                         saveCurrentPlaybackState()
                     }
                     COMMAND_CYCLE_REPEAT -> {
-                        val nextMode = when (audioEngine.player.repeatMode) {
-                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                            else -> Player.REPEAT_MODE_OFF
-                        }
-                        audioEngine.player.repeatMode = nextMode
+                        audioEngine.player.repeatMode = PlaybackLogic.nextRepeatMode(audioEngine.player.repeatMode)
                         refreshCarMediaButtonPreferences()
                         saveCurrentPlaybackState()
                     }
@@ -800,202 +801,22 @@ class PlaybackService : MediaLibraryService() {
         return null
     }
 
-    private data class ResolvedQueue(
-        val items: List<MediaItem>,
-        val startIndex: Int = 0
-    )
-
-    private suspend fun resolvePlayableMediaItems(requestItem: MediaItem): ResolvedQueue {
-        val searchQuery = requestItem.requestMetadata.searchQuery
-        if (!searchQuery.isNullOrBlank()) {
-            return resolveVoiceSearchQueue(searchQuery)
-        }
-
-        val mediaId = requestItem.mediaId
-
-        // 1. Kontext-kodierter Track (z. B. aus Album, Künstler, Favoriten, Suche ...)
-        val parsedCtx = AndroidAutoMediaHelper.parseContextTrackId(mediaId)
-        if (parsedCtx != null) {
-            val contextTracks = when (parsedCtx.context) {
-                BrowseContext.ALL -> trackDao.getAllTracksSync()
-                BrowseContext.FAVORITES -> trackDao.getFavoriteTracksSync()
-                BrowseContext.HI_RES -> trackDao.getHiResTracksSync()
-                BrowseContext.MOST_PLAYED -> trackDao.getMostPlayedTracksSync()
-                BrowseContext.ALBUM -> parsedCtx.contextArg?.toLongOrNull()
-                    ?.let { trackDao.getTracksForAlbumSync(it) }.orEmpty()
-                BrowseContext.ARTIST -> parsedCtx.contextArg
-                    ?.let { trackDao.getTracksForArtistSync(it) }.orEmpty()
-                BrowseContext.GENRE -> parsedCtx.contextArg
-                    ?.let { trackDao.getTracksForGenreSync(it) }.orEmpty()
-                BrowseContext.SEARCH -> parsedCtx.contextArg
-                    ?.let { trackDao.searchTracksSync(it) }.orEmpty()
-            }
-            if (contextTracks.isNotEmpty()) {
-                val idx = contextTracks.indexOfFirst { it.id == parsedCtx.trackId }.coerceAtLeast(0)
-                return ResolvedQueue(contextTracks.map { it.toPlayableMediaItem() }, idx)
-            }
-        }
-
-        // 2. Radiosender (inkl. gesamter Radio-Favoriten-Queue für Next/Prev im Auto)
-        if (mediaId.startsWith(BROWSE_RADIO_PREFIX)) {
-            val uuid = mediaId.removePrefix(BROWSE_RADIO_PREFIX)
-            val favorites = radioStationDao.getAllFavoritesSync()
-            val favIndex = favorites.indexOfFirst { it.stationuuid == uuid }
-            if (favIndex >= 0) {
-                val selected = favorites[favIndex]
-                val resolvedUrl = radioApi.resolvePlaylistUrlIfNeeded(selected.url)
-                val queue = favorites.mapIndexed { idx, station ->
-                    if (idx == favIndex) station.copy(url = resolvedUrl).toPlayableMediaItem()
-                    else station.toPlayableMediaItem()
-                }
-                return ResolvedQueue(queue, favIndex)
-            }
-            val transient = transientRadioStations[uuid]
-            if (transient != null) {
-                val resolvedUrl = radioApi.resolvePlaylistUrlIfNeeded(transient.url)
-                return ResolvedQueue(listOf(transient.copy(url = resolvedUrl).toPlayableMediaItem()), 0)
-            }
-        }
-
-        // 3. Direkte Track-ID
-        val trackId = mediaId.toLongOrNull()
-        if (trackId != null) {
-            val track = trackDao.getTrackByIdSync(trackId)
-            if (track != null) {
-                return ResolvedQueue(listOf(track.toPlayableMediaItem()), 0)
-            }
-        }
-
-        // 4. Ordner direkt abspielen (z. B. "Album abspielen" / "Favoriten abspielen")
-        when {
-            mediaId.startsWith(BROWSE_ALBUM_PREFIX) -> {
-                val albumId = mediaId.removePrefix(BROWSE_ALBUM_PREFIX).toLongOrNull()
-                if (albumId != null) {
-                    val items = trackDao.getTracksForAlbumSync(albumId).map { it.toPlayableMediaItem() }
-                    return ResolvedQueue(items, 0)
-                }
-            }
-            mediaId.startsWith(BROWSE_ARTIST_PREFIX) -> {
-                val artistName = mediaId.removePrefix(BROWSE_ARTIST_PREFIX)
-                return ResolvedQueue(trackDao.getTracksForArtistSync(artistName).map { it.toPlayableMediaItem() }, 0)
-            }
-            mediaId.startsWith(BROWSE_GENRE_PREFIX) -> {
-                val genreName = mediaId.removePrefix(BROWSE_GENRE_PREFIX)
-                return ResolvedQueue(trackDao.getTracksForGenreSync(genreName).map { it.toPlayableMediaItem() }, 0)
-            }
-            mediaId == BROWSE_ROOT_TRACKS || mediaId == BROWSE_ROOT_LIBRARY -> {
-                return ResolvedQueue(trackDao.getAllTracksSync().map { it.toPlayableMediaItem() }, 0)
-            }
-            mediaId == BROWSE_ROOT_FAVORITES -> {
-                return ResolvedQueue(trackDao.getFavoriteTracksSync().map { it.toPlayableMediaItem() }, 0)
-            }
-            mediaId == BROWSE_ROOT_HIRES -> {
-                return ResolvedQueue(trackDao.getHiResTracksSync().map { it.toPlayableMediaItem() }, 0)
-            }
-            mediaId == BROWSE_ROOT_MOST_PLAYED -> {
-                return ResolvedQueue(trackDao.getMostPlayedTracksSync().map { it.toPlayableMediaItem() }, 0)
-            }
-            mediaId == BROWSE_ROOT_RADIO -> {
-                val favs = radioStationDao.getAllFavoritesSync()
-                if (favs.isNotEmpty()) {
-                    val firstResolvedUrl = radioApi.resolvePlaylistUrlIfNeeded(favs.first().url)
-                    val queue = favs.mapIndexed { idx, station ->
-                        if (idx == 0) station.copy(url = firstResolvedUrl).toPlayableMediaItem()
-                        else station.toPlayableMediaItem()
-                    }
-                    return ResolvedQueue(queue, 0)
-                }
-            }
-            mediaId.isBlank() && requestItem.requestMetadata.mediaUri == null && requestItem.localConfiguration?.uri == null -> {
-                // Generisches "Spiele Musik" ohne Suchbegriff
-                val fallback = trackDao.getFavoriteTracksSync().ifEmpty { trackDao.getAllTracksSync() }
-                return ResolvedQueue(fallback.map { it.toPlayableMediaItem() }, 0)
-            }
-        }
-
-        // 5. Fallback: MediaItem hat bereits eine URI
-        val fallbackUri = requestItem.localConfiguration?.uri ?: requestItem.requestMetadata.mediaUri
-        return if (fallbackUri != null) {
-            val built = if (requestItem.localConfiguration?.uri != null) {
-                requestItem
-            } else {
-                requestItem.buildUpon().setUri(fallbackUri).build()
-            }
-            ResolvedQueue(listOf(built), 0)
-        } else {
-            ResolvedQueue(emptyList(), 0)
-        }
+    // ==========================================
+    // Delegates an ausgelagerte Manager (QueueResolver / MediaItemFactory)
+    // ==========================================
+    private val mediaItemFactory: MediaItemFactory by lazy { MediaItemFactory(this) }
+    private val queueResolver: QueueResolver by lazy {
+        QueueResolver(trackDao, radioStationDao, radioApi, transientRadioStations, mediaItemFactory)
     }
 
-    private suspend fun resolveVoiceSearchQueue(query: String): ResolvedQueue {
-        val cleanQuery = query.trim()
-        val matchingTracks = trackDao.searchTracksSync(cleanQuery)
-        if (matchingTracks.isNotEmpty()) {
-            return ResolvedQueue(matchingTracks.map { it.toPlayableMediaItem() }, 0)
-        }
+    private suspend fun resolvePlayableMediaItems(requestItem: MediaItem) =
+        queueResolver.resolvePlayableMediaItems(requestItem)
 
-        val matchingStations = radioStationDao.getAllFavoritesSync().filter {
-            it.name.contains(cleanQuery, ignoreCase = true) ||
-                it.tags.contains(cleanQuery, ignoreCase = true)
-        }
-        if (matchingStations.isNotEmpty()) {
-            val firstUrl = radioApi.resolvePlaylistUrlIfNeeded(matchingStations.first().url)
-            val queue = matchingStations.mapIndexed { idx, station ->
-                if (idx == 0) station.copy(url = firstUrl).toPlayableMediaItem()
-                else station.toPlayableMediaItem()
-            }
-            return ResolvedQueue(queue, 0)
-        }
+    private suspend fun resolveSavedItem(savedId: String) =
+        queueResolver.resolveSavedItem(savedId)
 
-        // Fallback bei unbekannter Sprachanfrage: Favoriten oder Bibliothek abspielen
-        val fallback = trackDao.getFavoriteTracksSync().ifEmpty { trackDao.getAllTracksSync() }
-        return ResolvedQueue(fallback.map { it.toPlayableMediaItem() }, 0)
-    }
-
-    private fun searchLibraryItems(query: String): List<MediaItem> {
-        val cleanQuery = query.trim()
-        val results = mutableListOf<MediaItem>()
-
-        val tracks = trackDao.searchTracksSync(cleanQuery)
-        tracks.forEach { track ->
-            results.add(
-                track.toBrowsableChildMediaItem(
-                    browseContext = BrowseContext.SEARCH,
-                    contextArg = cleanQuery,
-                    groupTitle = "Titel"
-                )
-            )
-        }
-
-        val radioMatches = radioStationDao.getAllFavoritesSync().filter {
-            it.name.contains(cleanQuery, ignoreCase = true) ||
-                it.tags.contains(cleanQuery, ignoreCase = true) ||
-                it.country.contains(cleanQuery, ignoreCase = true)
-        }
-        radioMatches.forEach { station ->
-            results.add(station.toPlayableMediaItem(groupTitle = "Online Radio"))
-        }
-
-        return results
-    }
-
-    private suspend fun resolveSavedItem(savedId: String): MediaItem? {
-        if (savedId.startsWith(BROWSE_RADIO_PREFIX)) {
-            val uuid = savedId.removePrefix(BROWSE_RADIO_PREFIX)
-            val station = radioStationDao.getFavoriteByUuidSync(uuid) ?: transientRadioStations[uuid]
-            if (station != null) {
-                val resolvedUrl = try {
-                    radioApi.resolvePlaylistUrlIfNeeded(station.url)
-                } catch (_: Exception) {
-                    station.url
-                }
-                return station.copy(url = resolvedUrl).toPlayableMediaItem()
-            }
-            return null
-        }
-        val trackId = savedId.toLongOrNull() ?: return null
-        return trackDao.getTrackByIdSync(trackId)?.toPlayableMediaItem()
-    }
+    private fun searchLibraryItems(query: String) =
+        queueResolver.searchLibraryItems(query)
 
     private fun createCategoryFolder(
         mediaId: String,
@@ -1005,138 +826,33 @@ class PlaybackService : MediaLibraryService() {
         @DrawableRes iconRes: Int,
         browsableStyle: Int = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM,
         playableStyle: Int = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM
-    ): MediaItem {
-        return MediaItem.Builder()
-            .setMediaId(mediaId)
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(title)
-                    .setSubtitle(subtitle)
-                    .setIsBrowsable(true)
-                    .setIsPlayable(false)
-                    .setMediaType(mediaType)
-                    .setArtworkUri(SynapseArtworkProvider.resourceUri(this, iconRes))
-                    .setExtras(buildFolderStyleExtras(browsableStyle, playableStyle))
-                    .build()
-            )
-            .build()
-    }
+    ): MediaItem = mediaItemFactory.createCategoryFolder(
+        mediaId, title, subtitle, mediaType, iconRes, browsableStyle, playableStyle
+    )
 
     private fun buildFolderStyleExtras(
         browsableStyle: Int = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM,
         playableStyle: Int = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM
-    ): Bundle {
-        return Bundle().apply {
-            putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, browsableStyle)
-            putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE, playableStyle)
-        }
-    }
+    ): Bundle = mediaItemFactory.buildFolderStyleExtras(browsableStyle, playableStyle)
 
     private fun TrackEntity.toBrowsableChildMediaItem(
         browseContext: BrowseContext,
         contextArg: String? = null,
         groupTitle: String? = null
-    ): MediaItem {
-        val contextId = AndroidAutoMediaHelper.encodeContextTrackId(browseContext, id, contextArg)
-        return toMediaItemWithId(contextId, groupTitle)
-    }
+    ): MediaItem = mediaItemFactory.trackToBrowsableChildMediaItem(this, browseContext, contextArg, groupTitle)
 
-    private fun TrackEntity.toPlayableMediaItem(): MediaItem {
-        return toMediaItemWithId(id.toString(), groupTitle = null)
-    }
+    private fun TrackEntity.toPlayableMediaItem(): MediaItem =
+        mediaItemFactory.trackToPlayableMediaItem(this)
 
-    private fun TrackEntity.toMediaItemWithId(mediaId: String, groupTitle: String?): MediaItem {
-        val extras = Bundle().apply {
-            putLong(
-                MediaConstants.EXTRAS_KEY_DOWNLOAD_STATUS,
-                MediaConstants.EXTRAS_VALUE_STATUS_DOWNLOADED
-            )
-            if (!groupTitle.isNullOrBlank()) {
-                putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, groupTitle)
-            }
-        }
-        val subtitle = buildString {
-            append(artist)
-            val qualityTag = formatQualityBadge()
-            if (qualityTag.isNotEmpty()) {
-                append(" • ").append(qualityTag)
-            }
-        }
-        return MediaItem.Builder()
-            .setMediaId(mediaId)
-            .setUri(Uri.parse(contentUriString))
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(title)
-                    .setArtist(artist)
-                    .setAlbumTitle(album)
-                    .setSubtitle(subtitle)
-                    .setGenre(genre)
-                    .setTrackNumber(trackNumber)
-                    .setDurationMs(durationMs.takeIf { it > 0L })
-                    .setIsBrowsable(false)
-                    .setIsPlayable(true)
-                    .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                    .setArtworkUri(SynapseArtworkProvider.toCarArtworkUri(this@PlaybackService, albumArtUriString?.toUri()))
-                    .setExtras(extras)
-                    .build()
-            )
-            .build()
-    }
+    private fun TrackEntity.toMediaItemWithId(mediaId: String, groupTitle: String?): MediaItem =
+        mediaItemFactory.trackToMediaItemWithId(this, mediaId, groupTitle)
 
-    private fun RadioStationEntity.toPlayableMediaItem(groupTitle: String? = null): MediaItem {
-        val extras = Bundle().apply {
-            if (!groupTitle.isNullOrBlank()) {
-                putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, groupTitle)
-            }
-        }
-        val subtitle = buildString {
-            if (country.isNotBlank()) append(country) else append("Web Radio")
-            if (codec.isNotBlank() && bitrate > 0) {
-                append(" • ").append(codec).append(" ").append(bitrate).append(" kbps")
-            }
-        }
-        val carArt = SynapseArtworkProvider.toCarArtworkUri(
-            this@PlaybackService,
-            favicon?.takeIf { it.isNotBlank() }?.toUri()
-        ) ?: SynapseArtworkProvider.resourceUri(this@PlaybackService, R.drawable.ic_auto_radio)
+    private fun RadioStationEntity.toPlayableMediaItem(groupTitle: String? = null): MediaItem =
+        mediaItemFactory.radioToPlayableMediaItem(this, groupTitle)
 
-        return MediaItem.Builder()
-            .setMediaId("$BROWSE_RADIO_PREFIX$stationuuid")
-            .setUri(url.toUri())
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(name)
-                    .setArtist(subtitle)
-                    .setAlbumTitle(tags.ifBlank { "Live Stream" })
-                    .setSubtitle(subtitle)
-                    .setGenre(tags.ifBlank { "Web Radio" })
-                    .setIsBrowsable(false)
-                    .setIsPlayable(true)
-                    .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
-                    .setArtworkUri(carArt)
-                    .setExtras(extras)
-                    .build()
-            )
-            .build()
-    }
+    private fun TrackEntity.isHiRes(): Boolean = mediaItemFactory.isHiResTrack(this)
 
-    private fun TrackEntity.isHiRes(): Boolean {
-        return format.equals("DSD", ignoreCase = true) ||
-            (isLossless && (sampleRate >= 48000 || bitDepth >= 24))
-    }
-
-    private fun TrackEntity.formatQualityBadge(): String {
-        return when {
-            format.equals("DSD", ignoreCase = true) -> "DSD"
-            isHiRes() && bitDepth > 0 && sampleRate > 0 -> {
-                val khz = if (sampleRate % 1000 == 0) (sampleRate / 1000).toString() else String.format(Locale.US, "%.1f", sampleRate / 1000.0)
-                "Hi-Res ${bitDepth}bit/${khz}kHz"
-            }
-            isLossless -> format.uppercase()
-            else -> ""
-        }
-    }
+    private fun TrackEntity.formatQualityBadge(): String = mediaItemFactory.trackFormatQualityBadge(this)
 
     private fun toggleCurrentItemFavorite() {
         val currentItem = audioEngine.player.currentMediaItem ?: return
@@ -1239,6 +955,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        updateWidget()
         when (intent?.action) {
             ACTION_TOGGLE_PLAY -> {
                 if (audioEngine.player.isPlaying) {
@@ -1278,6 +995,13 @@ class PlaybackService : MediaLibraryService() {
                 refreshCarMediaButtonPreferences()
                 saveCurrentPlaybackState()
 
+                // Kurzer Fade-In beim automatischen Titelwechsel (gapless-nahe Übergänge weichzeichnen)
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
+                    mediaItem?.mediaId?.startsWith(BROWSE_RADIO_PREFIX) != true
+                ) {
+                    fadeInOnTransition()
+                }
+
                 val trackId = AndroidAutoMediaHelper.extractTrackId(mediaItem?.mediaId)
                 if (trackId != null && trackId > 0L && trackId != lastCountedTrackId) {
                     lastCountedTrackId = trackId
@@ -1303,28 +1027,41 @@ class PlaybackService : MediaLibraryService() {
         })
     }
 
+    private var fadeJob: kotlinx.coroutines.Job? = null
+
+    private fun fadeInOnTransition() {
+        val player = audioEngine.player
+        fadeJob?.cancel()
+        player.volume = 0f
+        fadeJob = serviceScope.launch {
+            for (step in 1..PlaybackLogic.FADE_IN_STEPS) {
+                kotlinx.coroutines.delay(PlaybackLogic.FADE_IN_DURATION_MS / PlaybackLogic.FADE_IN_STEPS)
+                player.volume = PlaybackLogic.fadeInVolume(step.toFloat() / PlaybackLogic.FADE_IN_STEPS)
+            }
+            player.volume = 1f
+        }
+    }
+
     private fun saveCurrentPlaybackState() {
         val player = audioEngine.player
         val count = player.mediaItemCount
         if (count == 0) return
 
-        val queueIds = (0 until count).map { idx ->
-            player.getMediaItemAt(idx).mediaId
-        }.filter { it.isNotBlank() }
-        if (queueIds.isEmpty()) return
-
-        val currentIndex = player.currentMediaItemIndex.coerceIn(0, queueIds.lastIndex)
-        val currentPos = player.currentPosition.coerceAtLeast(0L)
-        val shuffle = player.shuffleModeEnabled
-        val repeat = player.repeatMode
+        val snapshot = PlaybackLogic.captureQueueSnapshot(
+            allMediaIds = (0 until count).map { idx -> player.getMediaItemAt(idx).mediaId },
+            currentIndex = player.currentMediaItemIndex,
+            positionMs = player.currentPosition,
+            shuffleEnabled = player.shuffleModeEnabled,
+            repeatMode = player.repeatMode
+        ) ?: return
 
         serviceScope.launch(Dispatchers.IO) {
             playbackStatePrefs.saveState(
-                queueMediaIds = queueIds,
-                currentIndex = currentIndex,
-                positionMs = currentPos,
-                shuffleEnabled = shuffle,
-                repeatMode = repeat
+                queueMediaIds = snapshot.mediaIds,
+                currentIndex = snapshot.currentIndex,
+                positionMs = snapshot.positionMs,
+                shuffleEnabled = snapshot.shuffleEnabled,
+                repeatMode = snapshot.repeatMode
             )
         }
     }
@@ -1381,6 +1118,7 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_PREV = "com.synapsemusic.dev2.action.PREV"
 
         const val COMMAND_APPLY_PARAMETRIC_EQ = "com.synapsemusic.dev2.cmd.APPLY_PARAMETRIC_EQ"
+        const val COMMAND_APPLY_TONE_EQ = "com.synapsemusic.dev2.cmd.APPLY_TONE_EQ"
         const val COMMAND_RELOAD_EQ = "com.synapsemusic.dev2.cmd.RELOAD_EQ"
         const val COMMAND_SET_AUDIO_OFFLOAD = "com.synapsemusic.dev2.cmd.SET_AUDIO_OFFLOAD"
 

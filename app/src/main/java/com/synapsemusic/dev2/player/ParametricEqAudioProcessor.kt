@@ -9,6 +9,8 @@ import com.synapsemusic.dev2.model.EqFilterType
 import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
 import com.synapsemusic.dev2.model.ParametricEqDefaults
+import com.synapsemusic.dev2.model.ToneEqConfig
+import com.synapsemusic.dev2.model.ToneEqDefaults
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicReference
@@ -114,18 +116,33 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     private val configRef = AtomicReference(ParametricEqConfig())
     private var appliedConfig: ParametricEqConfig? = null
 
+    private val toneConfigRef = AtomicReference(ToneEqConfig())
+    private var appliedToneConfig: ToneEqConfig? = null
+
     private var preAmpLinear: Double = 1.0
     private var coeffs: Array<BiquadCoefficients> = Array(ParametricEqDefaults.BAND_COUNT) { BiquadCoefficients.UNITY }
+
+    // Tone stage: [0] = Bass (Low-Shelf), [1] = Treble (High-Shelf), [2..11] = grafische EQ-Bänder
+    private var volumeLinear: Double = 1.0
+    private var toneCoeffs: Array<BiquadCoefficients> = Array(TONE_STAGE_COUNT) { BiquadCoefficients.UNITY }
 
     // Transposed Direct Form II delay states: [band][channel]
     private var z1: Array<DoubleArray> = Array(ParametricEqDefaults.BAND_COUNT) { DoubleArray(2) }
     private var z2: Array<DoubleArray> = Array(ParametricEqDefaults.BAND_COUNT) { DoubleArray(2) }
+    private var toneZ1: Array<DoubleArray> = Array(TONE_STAGE_COUNT) { DoubleArray(2) }
+    private var toneZ2: Array<DoubleArray> = Array(TONE_STAGE_COUNT) { DoubleArray(2) }
 
     fun updateConfig(config: ParametricEqConfig) {
         configRef.set(config)
     }
 
     fun getConfig(): ParametricEqConfig = configRef.get()
+
+    fun updateToneConfig(config: ToneEqConfig) {
+        toneConfigRef.set(config)
+    }
+
+    fun getToneConfig(): ToneEqConfig = toneConfigRef.get()
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         val encoding = inputAudioFormat.encoding
@@ -140,6 +157,7 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
 
         ensureStateCapacity(inputAudioFormat.channelCount)
         recomputeCoefficients(configRef.get(), inputAudioFormat.sampleRate.toDouble())
+        recomputeToneCoefficients(toneConfigRef.get(), inputAudioFormat.sampleRate.toDouble())
         return inputAudioFormat
     }
 
@@ -147,12 +165,14 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         resetStates()
         if (inputAudioFormat != AudioProcessor.AudioFormat.NOT_SET) {
             recomputeCoefficients(configRef.get(), inputAudioFormat.sampleRate.toDouble())
+            recomputeToneCoefficients(toneConfigRef.get(), inputAudioFormat.sampleRate.toDouble())
         }
     }
 
     override fun onReset() {
         resetStates()
         appliedConfig = null
+        appliedToneConfig = null
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -163,11 +183,17 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         if (currentConfig !== appliedConfig) {
             recomputeCoefficients(currentConfig, inputAudioFormat.sampleRate.toDouble())
         }
+        val currentToneConfig = toneConfigRef.get()
+        if (currentToneConfig !== appliedToneConfig) {
+            recomputeToneCoefficients(currentToneConfig, inputAudioFormat.sampleRate.toDouble())
+        }
 
         val outBuffer = replaceOutputBuffer(remaining)
         outBuffer.order(ByteOrder.nativeOrder())
 
-        if (!currentConfig.enabled || isUnityConfig(currentConfig)) {
+        if ((!currentConfig.enabled || isUnityConfig(currentConfig)) &&
+            (!currentToneConfig.enabled || isUnityToneConfig(currentToneConfig))
+        ) {
             outBuffer.put(inputBuffer)
             outBuffer.flip()
             return
@@ -248,7 +274,16 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     }
 
     private fun processSample(inputSample: Double, channel: Int): Double {
-        var x = inputSample * preAmpLinear
+        var x = inputSample * preAmpLinear * volumeLinear
+        for (b in 0 until toneCoeffs.size) {
+            val c = toneCoeffs[b]
+            val z1Arr = toneZ1[b]
+            val z2Arr = toneZ2[b]
+            val y = c.b0 * x + z1Arr[channel]
+            z1Arr[channel] = c.b1 * x - c.a1 * y + z2Arr[channel]
+            z2Arr[channel] = c.b2 * x - c.a2 * y
+            x = y
+        }
         val bandCount = coeffs.size
         for (b in 0 until bandCount) {
             val c = coeffs[b]
@@ -272,9 +307,13 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     }
 
     private fun ensureStateCapacity(channels: Int) {
-        if (z1.isNotEmpty() && z1[0].size >= channels) return
+        if (z1.isNotEmpty() && z1[0].size >= channels) {
+            if (toneZ1.isNotEmpty() && toneZ1[0].size >= channels) return
+        }
         z1 = Array(ParametricEqDefaults.BAND_COUNT) { DoubleArray(channels) }
         z2 = Array(ParametricEqDefaults.BAND_COUNT) { DoubleArray(channels) }
+        toneZ1 = Array(TONE_STAGE_COUNT) { DoubleArray(channels) }
+        toneZ2 = Array(TONE_STAGE_COUNT) { DoubleArray(channels) }
     }
 
     private fun resetStates() {
@@ -282,10 +321,19 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
             z1[b].fill(0.0)
             z2[b].fill(0.0)
         }
+        for (b in toneZ1.indices) {
+            toneZ1[b].fill(0.0)
+            toneZ2[b].fill(0.0)
+        }
     }
 
     private fun recomputeCoefficients(config: ParametricEqConfig, sampleRateHz: Double) {
         appliedConfig = config
+        if (!config.enabled) {
+            preAmpLinear = 1.0
+            for (i in 0 until ParametricEqDefaults.BAND_COUNT) coeffs[i] = BiquadCoefficients.UNITY
+            return
+        }
         preAmpLinear = 10.0.pow(config.preAmpDb.toDouble() / 20.0)
         for (i in 0 until ParametricEqDefaults.BAND_COUNT) {
             val band = config.bands.getOrNull(i)
@@ -297,12 +345,73 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         }
     }
 
+    private fun recomputeToneCoefficients(config: ToneEqConfig, sampleRateHz: Double) {
+        appliedToneConfig = config
+        if (!config.enabled) {
+            volumeLinear = 1.0
+            for (i in 0 until TONE_STAGE_COUNT) toneCoeffs[i] = BiquadCoefficients.UNITY
+            return
+        }
+        volumeLinear = 10.0.pow(config.volumeDb.toDouble() / 20.0)
+        toneCoeffs[0] = BiquadCoefficients.fromBand(
+            ParametricEqBand(0, true, EqFilterType.LOW_SHELF, ToneEqDefaults.BASS_FREQ_HZ, config.bassDb, ToneEqDefaults.BASS_Q),
+            sampleRateHz
+        )
+        toneCoeffs[1] = BiquadCoefficients.fromBand(
+            ParametricEqBand(1, true, EqFilterType.HIGH_SHELF, ToneEqDefaults.TREBLE_FREQ_HZ, config.trebleDb, ToneEqDefaults.TREBLE_Q),
+            sampleRateHz
+        )
+        for (i in 0 until ToneEqDefaults.GRAPHIC_BAND_COUNT) {
+            val freq = ToneEqDefaults.GRAPHIC_BAND_FREQS_HZ.getOrNull(i) ?: 1000f
+            val gain = config.graphicBands.getOrNull(i) ?: 0f
+            toneCoeffs[2 + i] = BiquadCoefficients.fromBand(
+                ParametricEqBand(2 + i, true, EqFilterType.PEAKING, freq, gain, ToneEqDefaults.GRAPHIC_BAND_Q),
+                sampleRateHz
+            )
+        }
+    }
+
     private fun isUnityConfig(config: ParametricEqConfig): Boolean {
         if (abs(config.preAmpDb) >= 0.01f) return false
         return config.bands.none { it.enabled && abs(it.gainDb) >= 0.01f }
     }
 
+    private fun isUnityToneConfig(config: ToneEqConfig): Boolean {
+        if (abs(config.volumeDb) >= 0.01f) return false
+        if (abs(config.bassDb) >= 0.01f) return false
+        if (abs(config.trebleDb) >= 0.01f) return false
+        return config.graphicBands.none { abs(it) >= 0.01f }
+    }
+
     companion object {
+        const val TONE_STAGE_COUNT = 2 + ToneEqDefaults.GRAPHIC_BAND_COUNT
+
+        /**
+         * Frequenzgang der Tone-Stufe (Volume + Bass + Treble + grafischer EQ) in dB.
+         */
+        fun computeToneResponseDb(
+            config: ToneEqConfig,
+            freqHz: Double,
+            sampleRateHz: Double = 48000.0
+        ): Double {
+            if (!config.enabled) return 0.0
+            val omega = 2.0 * PI * freqHz / sampleRateHz
+            var totalMag2 = 1.0
+
+            val bass = ParametricEqBand(0, true, EqFilterType.LOW_SHELF, ToneEqDefaults.BASS_FREQ_HZ, config.bassDb, ToneEqDefaults.BASS_Q)
+            val treble = ParametricEqBand(1, true, EqFilterType.HIGH_SHELF, ToneEqDefaults.TREBLE_FREQ_HZ, config.trebleDb, ToneEqDefaults.TREBLE_Q)
+            totalMag2 *= BiquadCoefficients.fromBand(bass, sampleRateHz).magnitudeSquaredAt(omega)
+            totalMag2 *= BiquadCoefficients.fromBand(treble, sampleRateHz).magnitudeSquaredAt(omega)
+            for (i in 0 until ToneEqDefaults.GRAPHIC_BAND_COUNT) {
+                val freq = ToneEqDefaults.GRAPHIC_BAND_FREQS_HZ.getOrNull(i) ?: 1000f
+                val gain = config.graphicBands.getOrNull(i) ?: 0f
+                val band = ParametricEqBand(2 + i, true, EqFilterType.PEAKING, freq, gain, ToneEqDefaults.GRAPHIC_BAND_Q)
+                totalMag2 *= BiquadCoefficients.fromBand(band, sampleRateHz).magnitudeSquaredAt(omega)
+            }
+            val eqDb = 10.0 * log10(totalMag2.coerceAtLeast(1e-24))
+            return (config.volumeDb + eqDb).coerceIn(-60.0, 30.0)
+        }
+
         fun computeCombinedResponseDb(
             config: ParametricEqConfig,
             freqHz: Double,

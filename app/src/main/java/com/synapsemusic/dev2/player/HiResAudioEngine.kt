@@ -17,6 +17,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.synapsemusic.dev2.AppConstants
 import com.synapsemusic.dev2.data.preferences.MusicFolderPreferences
 import com.synapsemusic.dev2.model.ParametricEqConfig
+import com.synapsemusic.dev2.model.ToneEqConfig
 import com.synapsemusic.dev2.model.Track
 
 @OptIn(UnstableApi::class)
@@ -75,9 +76,12 @@ class HiResAudioEngine(context: Context) {
     }
 
     fun setAudioOffloadEnabled(enabled: Boolean) {
+        // Offload umgeht die DSP-AudioProcessor (EQ/Tone) im AudioSink und
+        // deaktiviert gapless-fähige Verarbeitung -> bei aktivem DSP erzwingen wir Offload AUS.
+        val effectiveEnabled = enabled && !equalizerManager.hasActiveDsp()
         val offloadPrefs = TrackSelectionParameters.AudioOffloadPreferences.Builder()
             .setAudioOffloadMode(
-                if (enabled) TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
+                if (effectiveEnabled) TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
                 else TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
             )
             .build()
@@ -133,6 +137,15 @@ class HiResAudioEngine(context: Context) {
 
     fun reloadParametricEqFromPrefs() {
         equalizerManager.applyConfigToProcessorOnly(equalizerManager.loadConfig())
+        equalizerManager.applyToneConfigToProcessorOnly(equalizerManager.loadToneConfig())
+    }
+
+    fun applyToneEqConfig(config: ToneEqConfig) {
+        equalizerManager.applyToneConfigToProcessorOnly(config)
+    }
+
+    fun reloadToneEqFromPrefs() {
+        equalizerManager.applyToneConfigToProcessorOnly(equalizerManager.loadToneConfig())
     }
 
     fun release() {

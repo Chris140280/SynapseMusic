@@ -7,6 +7,8 @@ import com.synapsemusic.dev2.SynapseApp
 import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
 import com.synapsemusic.dev2.model.ParametricEqDefaults
+import com.synapsemusic.dev2.model.ToneEqConfig
+import com.synapsemusic.dev2.model.ToneEqDefaults
 import com.synapsemusic.dev2.player.EqualizerManager
 import com.synapsemusic.dev2.ui.theme.AppColorTheme
 import com.synapsemusic.dev2.ui.theme.AppThemeMode
@@ -134,6 +136,63 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 bands = ParametricEqDefaults.defaultBands(),
                 selectedPresetIndex = 0
             ),
+            onSync
+        )
+    }
+
+    private val _toneEqConfig = MutableStateFlow(equalizerManager.loadToneConfig())
+    val toneEqConfig: StateFlow<ToneEqConfig> = _toneEqConfig.asStateFlow()
+
+    private fun updateAndSyncTone(newConfig: ToneEqConfig, onSync: (ToneEqConfig) -> Unit) {
+        _toneEqConfig.value = newConfig
+        equalizerManager.saveAndApplyToneConfig(newConfig)
+        onSync(newConfig)
+    }
+
+    fun setToneEnabled(enabled: Boolean, onSync: (ToneEqConfig) -> Unit) {
+        updateAndSyncTone(_toneEqConfig.value.copy(enabled = enabled), onSync)
+    }
+
+    fun setVolumeDb(volumeDb: Float, onSync: (ToneEqConfig) -> Unit) {
+        val clamped = volumeDb.coerceIn(ToneEqDefaults.MIN_VOLUME_DB, ToneEqDefaults.MAX_VOLUME_DB)
+        updateAndSyncTone(_toneEqConfig.value.copy(volumeDb = clamped), onSync)
+    }
+
+    fun setBassDb(bassDb: Float, onSync: (ToneEqConfig) -> Unit) {
+        val clamped = bassDb.coerceIn(ToneEqDefaults.MIN_GAIN_DB, ToneEqDefaults.MAX_GAIN_DB)
+        updateAndSyncTone(_toneEqConfig.value.copy(bassDb = clamped), onSync)
+    }
+
+    fun setTrebleDb(trebleDb: Float, onSync: (ToneEqConfig) -> Unit) {
+        val clamped = trebleDb.coerceIn(ToneEqDefaults.MIN_GAIN_DB, ToneEqDefaults.MAX_GAIN_DB)
+        updateAndSyncTone(_toneEqConfig.value.copy(trebleDb = clamped), onSync)
+    }
+
+    fun setGraphicBandGain(index: Int, gainDb: Float, onSync: (ToneEqConfig) -> Unit) {
+        val current = _toneEqConfig.value
+        if (index !in current.graphicBands.indices) return
+        val clamped = gainDb.coerceIn(ToneEqDefaults.MIN_GAIN_DB, ToneEqDefaults.MAX_GAIN_DB)
+        val updated = current.graphicBands.toMutableList().also { it[index] = clamped }
+        updateAndSyncTone(
+            current.copy(graphicBands = updated, graphicPresetIndex = -1),
+            onSync
+        )
+    }
+
+    fun setGraphicPreset(presetIndex: Int, onSync: (ToneEqConfig) -> Unit) {
+        val preset = ToneEqDefaults.graphicPresets.getOrNull(presetIndex) ?: return
+        updateAndSyncTone(
+            _toneEqConfig.value.copy(
+                graphicBands = preset.bandGainsDb,
+                graphicPresetIndex = presetIndex
+            ),
+            onSync
+        )
+    }
+
+    fun resetToneEq(onSync: (ToneEqConfig) -> Unit) {
+        updateAndSyncTone(
+            ToneEqConfig(),
             onSync
         )
     }

@@ -25,17 +25,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import coil.compose.AsyncImage
 import com.synapsemusic.dev2.model.AudioRoute
 import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
+import com.synapsemusic.dev2.model.ToneEqConfig
 import com.synapsemusic.dev2.model.Track
 import com.synapsemusic.dev2.ui.components.AudioInfoSheet
 import com.synapsemusic.dev2.ui.components.AudioRouteChip
 import com.synapsemusic.dev2.ui.components.HiResBadge
 import com.synapsemusic.dev2.ui.components.ParametricEqPanel
+import com.synapsemusic.dev2.ui.components.ToneControlPanel
 import com.synapsemusic.dev2.ui.components.VinylTurntableView
 import com.synapsemusic.dev2.ui.theme.SynapseAmbientBackground
 import com.synapsemusic.dev2.ui.theme.SynapseHiResGold
@@ -64,6 +67,24 @@ fun NowPlayingScreen(
     onEqualizerBandUpdate: (ParametricEqBand) -> Unit = {},
     onEqualizerPresetSelect: (Int) -> Unit = {},
     onEqualizerReset: () -> Unit = {},
+    toneEqConfig: ToneEqConfig = ToneEqConfig(),
+    onToneToggle: (Boolean) -> Unit = {},
+    onVolumeChange: (Float) -> Unit = {},
+    onBassChange: (Float) -> Unit = {},
+    onTrebleChange: (Float) -> Unit = {},
+    onGraphicBandChange: (Int, Float) -> Unit = { _, _ -> },
+    onGraphicPresetSelect: (Int) -> Unit = {},
+    onToneReset: () -> Unit = {},
+    shuffleEnabled: Boolean = false,
+    repeatMode: Int = androidx.media3.common.Player.REPEAT_MODE_OFF,
+    queueTracks: List<Track> = emptyList(),
+    currentQueueIndex: Int = 0,
+    sleepTimerRemainingMs: Long? = null,
+    onSetSleepTimerMinutes: (Int?) -> Unit = {},
+    onShuffleToggle: () -> Unit = {},
+    onRepeatCycle: () -> Unit = {},
+    onQueueItemClick: (Int) -> Unit = {},
+    onQueueItemRemove: (Int) -> Unit = {},
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
     onPrevClick: () -> Unit,
@@ -75,6 +96,8 @@ fun NowPlayingScreen(
     var showTurntable by remember { mutableStateOf(false) }
     var showAudioInfoSheet by remember { mutableStateOf(false) }
     var showEqSheet by remember { mutableStateOf(false) }
+    var showQueueSheet by remember { mutableStateOf(false) }
+    var showSleepTimerDialog by remember { mutableStateOf(false) }
     var imageFailed by remember(track.albumArtUri) { mutableStateOf(false) }
 
     SynapseAmbientBackground(
@@ -123,8 +146,25 @@ fun NowPlayingScreen(
                     IconButton(onClick = { showEqSheet = true }) {
                         Icon(
                             imageVector = Icons.Default.Equalizer,
-                            contentDescription = "Parametrischer Equalizer",
-                            tint = if (parametricEqConfig.enabled) SynapsePrimary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                            contentDescription = "Equalizer & Klangregelung",
+                            tint = if (parametricEqConfig.enabled || toneEqConfig.enabled) SynapsePrimary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                        )
+                    }
+                    IconButton(onClick = { showSleepTimerDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Bedtime,
+                            contentDescription = "Sleep-Timer",
+                            tint = if (sleepTimerRemainingMs != null) SynapsePrimary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                        )
+                    }
+                    IconButton(
+                        onClick = { showQueueSheet = true },
+                        enabled = queueTracks.isNotEmpty()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QueueMusic,
+                            contentDescription = "Warteschlange",
+                            tint = if (queueTracks.isNotEmpty()) MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f) else Color.DarkGray
                         )
                     }
                     IconButton(onClick = { showAudioInfoSheet = true }) {
@@ -289,8 +329,149 @@ fun NowPlayingScreen(
                             onPresetSelect = onEqualizerPresetSelect,
                             onReset = onEqualizerReset
                         )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        ToneControlPanel(
+                            config = toneEqConfig,
+                            onToggleEnabled = onToneToggle,
+                            onVolumeChange = onVolumeChange,
+                            onBassChange = onBassChange,
+                            onTrebleChange = onTrebleChange,
+                            onGraphicBandChange = onGraphicBandChange,
+                            onGraphicPresetSelect = onGraphicPresetSelect,
+                            onReset = onToneReset
+                        )
                     }
                 }
+            }
+
+            if (showQueueSheet) {
+                ModalBottomSheet(
+                    onDismissRequest = { showQueueSheet = false },
+                    containerColor = synapseSheetContainerColor()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(bottom = 28.dp)
+                    ) {
+                        Text(
+                            text = "Warteschlange (${queueTracks.size})",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        )
+                        androidx.compose.foundation.lazy.LazyColumn(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            itemsIndexed(queueTracks) { index, item ->
+                                val isCurrent = index == currentQueueIndex
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isCurrent) SynapsePrimary.copy(alpha = 0.18f) else SynapseSurfaceVariant,
+                                    border = synapseGlassBorder(isSelected = isCurrent),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onQueueItemClick(index) }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (isCurrent) {
+                                            Icon(
+                                                imageVector = Icons.Default.GraphicEq,
+                                                contentDescription = null,
+                                                tint = SynapsePrimary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(10.dp))
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.title,
+                                                fontSize = 14.sp,
+                                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = item.artist,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onQueueItemRemove(index) },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Aus Warteschlange entfernen",
+                                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showSleepTimerDialog) {
+                AlertDialog(
+                    onDismissRequest = { showSleepTimerDialog = false },
+                    containerColor = synapseSheetContainerColor(),
+                    title = {
+                        Text(
+                            text = "Sleep-Timer",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (sleepTimerRemainingMs != null) {
+                                Text(
+                                    text = "Aktiv – stoppt in ${formatTime(sleepTimerRemainingMs)}",
+                                    fontSize = 13.sp,
+                                    color = SynapsePrimary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            listOf(15, 30, 45, 60).forEach { mins ->
+                                TextButton(
+                                    onClick = {
+                                        onSetSleepTimerMinutes(mins)
+                                        showSleepTimerDialog = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("$mins Minuten", color = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                            TextButton(
+                                onClick = {
+                                    onSetSleepTimerMinutes(null)
+                                    showSleepTimerDialog = false
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Timer deaktivieren", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    },
+                    confirmButton = {}
+                )
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -398,13 +579,13 @@ fun NowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 IconButton(
-                    onClick = { /* Shuffle */ },
+                    onClick = onShuffleToggle,
                     enabled = !track.isRadio
                 ) {
                     Icon(
                         Icons.Default.Shuffle,
-                        contentDescription = "Shuffle",
-                        tint = if (track.isRadio) Color.DarkGray else Color.Gray
+                        contentDescription = "Zufällige Wiedergabe",
+                        tint = if (!track.isRadio && shuffleEnabled) SynapsePrimary else if (track.isRadio) Color.DarkGray else Color.Gray
                     )
                 }
 
@@ -449,13 +630,13 @@ fun NowPlayingScreen(
                 }
 
                 IconButton(
-                    onClick = { /* Repeat */ },
+                    onClick = onRepeatCycle,
                     enabled = !track.isRadio
                 ) {
                     Icon(
-                        Icons.Default.Repeat,
-                        contentDescription = "Repeat",
-                        tint = if (track.isRadio) Color.DarkGray else Color.Gray
+                        imageVector = if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                        contentDescription = "Wiederholen",
+                        tint = if (!track.isRadio && repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) SynapsePrimary else if (track.isRadio) Color.DarkGray else Color.Gray
                     )
                 }
             }

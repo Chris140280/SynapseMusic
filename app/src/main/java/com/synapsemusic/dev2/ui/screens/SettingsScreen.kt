@@ -30,8 +30,10 @@ import androidx.compose.ui.unit.sp
 import com.synapsemusic.dev2.model.MusicFolder
 import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
+import com.synapsemusic.dev2.model.ToneEqConfig
 import com.synapsemusic.dev2.ui.components.FolderItemRow
 import com.synapsemusic.dev2.ui.components.ParametricEqPanel
+import com.synapsemusic.dev2.ui.components.ToneControlPanel
 import com.synapsemusic.dev2.ui.theme.AppColorTheme
 import com.synapsemusic.dev2.ui.theme.AppThemeMode
 import com.synapsemusic.dev2.ui.theme.LocalSynapseThemeStyle
@@ -63,6 +65,14 @@ fun SettingsScreen(
     onEqualizerBandUpdate: (ParametricEqBand) -> Unit = {},
     onEqualizerPresetSelect: (Int) -> Unit = {},
     onEqualizerReset: () -> Unit = {},
+    toneEqConfig: ToneEqConfig = ToneEqConfig(),
+    onToneToggle: (Boolean) -> Unit = {},
+    onVolumeChange: (Float) -> Unit = {},
+    onBassChange: (Float) -> Unit = {},
+    onTrebleChange: (Float) -> Unit = {},
+    onGraphicBandChange: (Int, Float) -> Unit = { _, _ -> },
+    onGraphicPresetSelect: (Int) -> Unit = {},
+    onToneReset: () -> Unit = {},
     bitPerfectEnabled: Boolean = true,
     pauseOnUnplug: Boolean = true,
     highResOffload: Boolean = false,
@@ -105,15 +115,9 @@ fun SettingsScreen(
         )
 
         // ==========================================
-        // 0. Design & UI Themes
+        // 1. Darstellung
         // ==========================================
-        Text(
-            text = "DESIGN & UI-THEMES",
-            color = SynapsePrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
+        SettingsCategoryHeader(title = "DARSTELLUNG")
 
         val themeStyle = LocalSynapseThemeStyle.current
 
@@ -285,15 +289,9 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // ==========================================
-        // 1. Musikordner & Mediathek
+        // 2. Mediathek & Musikordner
         // ==========================================
-        Text(
-            text = "MUSIKORDNER & MEDIATHEK",
-            color = SynapsePrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
+        SettingsCategoryHeader(title = "MEDIATHEK & MUSIKORDNER")
 
         SettingToggleItem(
             icon = Icons.Default.Folder,
@@ -383,15 +381,13 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // ==========================================
-        // 2. Online-Metadaten & Cover-Art (Open Source)
-        // ==========================================
+        // Untergruppe: Online-Metadaten (gehört zur Mediathek)
         Text(
-            text = "ONLINE-METADATEN & COVER-ART",
-            color = SynapsePrimary,
+            text = "Online-Metadaten & Cover-Art",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 8.dp)
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
         )
 
         SettingToggleItem(
@@ -449,52 +445,42 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // ==========================================
-        // 2. Audio & Hi-Res Ausgabe
+        // 3. Wiedergabe & Audio
         // ==========================================
-        Text(
-            text = "AUDIO & HI-RES AUSGABE",
-            color = SynapsePrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
+        SettingsCategoryHeader(title = "WIEDERGABE & AUDIO")
 
-        SettingToggleItem(
-            icon = Icons.Default.GraphicEq,
-            title = "Bit-Perfect & Float Output",
-            subtitle = "Umgeht Android-Resampling bei USB-DACs für 24/32-Bit Hi-Res",
-            checked = bitPerfectEnabled,
-            onCheckedChange = onBitPerfectToggle
-        )
-
-        SettingToggleItem(
-            icon = Icons.Default.Headphones,
-            title = "Auto-Pause bei Trennung",
-            subtitle = "Pausiert Wiedergabe sofort beim Abziehen von Klinke oder Bluetooth-Trennung",
-            checked = pauseOnUnplug,
-            onCheckedChange = onPauseOnUnplugToggle
-        )
-
-        SettingToggleItem(
-            icon = Icons.Default.Bolt,
-            title = "Hardware Audio Offload",
-            subtitle = "Nutzt dedizierten Audio-DSP zur Reduzierung des Akkuverbrauchs",
-            checked = highResOffload,
-            onCheckedChange = onHighResOffloadToggle
-        )
+        SettingsGroupCard {
+            SettingsToggleRow(
+                icon = Icons.Default.Headphones,
+                title = "Auto-Pause bei Trennung",
+                subtitle = "Pausiert Wiedergabe sofort beim Abziehen von Klinke oder Bluetooth-Trennung",
+                checked = pauseOnUnplug,
+                onCheckedChange = onPauseOnUnplugToggle
+            )
+            HorizontalDivider(color = synapseGlassDividerColor(), modifier = Modifier.padding(horizontal = 14.dp))
+            SettingsToggleRow(
+                icon = Icons.Default.GraphicEq,
+                title = "Bit-Perfect & Float Output",
+                subtitle = "Umgeht Android-Resampling bei USB-DACs für 24/32-Bit Hi-Res",
+                checked = bitPerfectEnabled,
+                onCheckedChange = onBitPerfectToggle
+            )
+            HorizontalDivider(color = synapseGlassDividerColor(), modifier = Modifier.padding(horizontal = 14.dp))
+            SettingsToggleRow(
+                icon = Icons.Default.Bolt,
+                title = "Hardware Audio Offload",
+                subtitle = "Nutzt dedizierten Audio-DSP zur Reduzierung des Akkuverbrauchs",
+                checked = highResOffload,
+                onCheckedChange = onHighResOffloadToggle
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         // ==========================================
-        // 3. Equalizer & Klangregelung
+        // 4. Klang & Equalizer
         // ==========================================
-        Text(
-            text = "EQUALIZER & KLANGREGELUNG",
-            color = SynapsePrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
+        SettingsCategoryHeader(title = "KLANG & EQUALIZER")
 
         ParametricEqPanel(
             config = parametricEqConfig,
@@ -506,18 +492,25 @@ fun SettingsScreen(
             onReset = onEqualizerReset
         )
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        ToneControlPanel(
+            config = toneEqConfig,
+            onToggleEnabled = onToneToggle,
+            onVolumeChange = onVolumeChange,
+            onBassChange = onBassChange,
+            onTrebleChange = onTrebleChange,
+            onGraphicBandChange = onGraphicBandChange,
+            onGraphicPresetSelect = onGraphicPresetSelect,
+            onReset = onToneReset
+        )
+
         Spacer(modifier = Modifier.height(24.dp))
 
         // ==========================================
-        // 4. Über die App
+        // 5. Über die App
         // ==========================================
-        Text(
-            text = "ÜBER DIE APP",
-            color = SynapsePrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
+        SettingsCategoryHeader(title = "ÜBER DIE APP")
 
         Surface(
             shape = RoundedCornerShape(12.dp),
@@ -633,6 +626,78 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsCategoryHeader(title: String) {
+    Text(
+        text = title,
+        color = SynapsePrimary,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(vertical = 8.dp)
+    )
+}
+
+@Composable
+private fun SettingsGroupCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SynapseSurfaceVariant,
+        border = synapseGlassBorder(),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(vertical = 4.dp), content = content)
+    }
+}
+
+@Composable
+private fun SettingsToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = SynapsePrimary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = SynapsePrimary,
+                checkedTrackColor = SynapsePrimary.copy(alpha = 0.5f)
+            )
+        )
     }
 }
 

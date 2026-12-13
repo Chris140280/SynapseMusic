@@ -18,6 +18,9 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.synapsemusic.dev2.MainActivity
 import com.synapsemusic.dev2.R
+import com.synapsemusic.dev2.SynapseApp
+import com.synapsemusic.dev2.data.preferences.PlaybackStatePreferences
+import com.synapsemusic.dev2.player.MediaItemFactory
 import com.synapsemusic.dev2.player.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +32,38 @@ import java.net.URL
 class SynapseWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId)
+        // Beim (Neu-)Erstellen des Widgets gespeicherten Wiedergabezustand rendern,
+        // damit nicht dauerhaft "Keine Wiedergabe" steht.
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val saved = PlaybackStatePreferences(context).loadState()
+                val currentId = saved?.queueMediaIds?.getOrNull(
+                    saved.startIndex.coerceIn(0, saved.queueMediaIds.lastIndex)
+                )
+                val track = currentId?.toLongOrNull()
+                    ?.let { SynapseApp.instance.database.trackDao().getTrackByIdSync(it) }
+                if (track != null) {
+                    pushWidgetState(
+                        context = context,
+                        title = track.title,
+                        artist = track.artist,
+                        isPlaying = false,
+                        isHiRes = MediaItemFactory(context).isHiResTrack(track),
+                        artUriString = track.albumArtUriString
+                    )
+                } else {
+                    for (appWidgetId in appWidgetIds) {
+                        updateAppWidget(context, appWidgetManager, appWidgetId)
+                    }
+                }
+            } catch (_: Exception) {
+                for (appWidgetId in appWidgetIds) {
+                    updateAppWidget(context, appWidgetManager, appWidgetId)
+                }
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 
@@ -59,40 +92,49 @@ class SynapseWidgetProvider : AppWidgetProvider() {
                 }
             }
             ACTION_UPDATE_STATE -> {
-                val title = intent.getStringExtra(EXTRA_TITLE) ?: "Keine Wiedergabe"
-                val artist = intent.getStringExtra(EXTRA_ARTIST) ?: "Synapse Music • CHFDev (Christian Franke)"
-                val isPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, false)
-                val isHiRes = intent.getBooleanExtra(EXTRA_IS_HIRES, false)
-                val artUriString = intent.getStringExtra(EXTRA_ART_URI)
+                pushWidgetState(
+                    context = context,
+                    title = intent.getStringExtra(EXTRA_TITLE) ?: "Keine Wiedergabe",
+                    artist = intent.getStringExtra(EXTRA_ARTIST) ?: "Synapse Music • CHFDev (Christian Franke)",
+                    isPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, false),
+                    isHiRes = intent.getBooleanExtra(EXTRA_IS_HIRES, false),
+                    artUriString = intent.getStringExtra(EXTRA_ART_URI)
+                )
+            }
+        }
+    }
 
-                val appWidgetManager = AppWidgetManager.getInstance(context)
-                val thisWidget = ComponentName(context, SynapseWidgetProvider::class.java)
-                val appWidgetIds = appWidgetManager.getAppWidgetIds(thisWidget)
-                if (appWidgetIds.isEmpty()) return
+    private fun pushWidgetState(
+        context: Context,
+        title: String,
+        artist: String,
+        isPlaying: Boolean,
+        isHiRes: Boolean,
+        artUriString: String?
+    ) {
+        val appWidgetManager = AppWidgetManager.getInstance(context)
+        val thisWidget = ComponentName(context, SynapseWidgetProvider::class.java)
+        val appWidgetIds = appWidgetManager.getAppWidgetIds(thisWidget)
+        if (appWidgetIds.isEmpty()) return
 
-                for (id in appWidgetIds) {
-                    val views = buildBaseRemoteViews(context, title, artist, isPlaying, isHiRes)
-                    views.setImageViewResource(R.id.widget_album_art, R.drawable.ic_widget_default_art)
-                    appWidgetManager.updateAppWidget(id, views)
-                }
+        for (id in appWidgetIds) {
+            val views = buildBaseRemoteViews(context, title, artist, isPlaying, isHiRes)
+            views.setImageViewResource(R.id.widget_album_art, R.drawable.ic_widget_default_art)
+            appWidgetManager.updateAppWidget(id, views)
+        }
 
-                if (!artUriString.isNullOrBlank()) {
-                    val pendingResult = goAsync()
-                    CoroutineScope(Dispatchers.IO).launch {
-                        try {
-                            val bitmap = loadSampledBitmap(context, artUriString, 256)
-                            if (bitmap != null) {
-                                for (id in appWidgetIds) {
-                                    val updatedViews = buildBaseRemoteViews(context, title, artist, isPlaying, isHiRes)
-                                    updatedViews.setImageViewBitmap(R.id.widget_album_art, bitmap)
-                                    appWidgetManager.updateAppWidget(id, updatedViews)
-                                }
-                            }
-                        } catch (_: Exception) {
-                        } finally {
-                            pendingResult.finish()
+        if (!artUriString.isNullOrBlank()) {
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val bitmap = loadSampledBitmap(context, artUriString, 256)
+                    if (bitmap != null) {
+                        for (id in appWidgetIds) {
+                            val updatedViews = buildBaseRemoteViews(context, title, artist, isPlaying, isHiRes)
+                            updatedViews.setImageViewBitmap(R.id.widget_album_art, bitmap)
+                            appWidgetManager.updateAppWidget(id, updatedViews)
                         }
                     }
+                } catch (_: Exception) {
                 }
             }
         }
