@@ -125,35 +125,50 @@ class PlaybackService : MediaLibraryService() {
                 customCommand: SessionCommand,
                 args: Bundle
             ): ListenableFuture<SessionResult> {
+                val callerPackage = controller.packageName
+                val isOwnApp = callerPackage == packageName
+                val isCarController = session.isAutoCompanionController(controller) ||
+                    callerPackage == ANDROID_AUTO_PACKAGE
+
                 when (customCommand.customAction) {
+                    // EQ-/Offload-Kommandos nur von der eigenen App akzeptieren
                     COMMAND_APPLY_PARAMETRIC_EQ -> {
+                        if (!isOwnApp) return Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
                         val config = ParametricEqConfig.fromBundle(args)
                         audioEngine.applyParametricEqConfig(config)
                     }
                     COMMAND_APPLY_TONE_EQ -> {
+                        if (!isOwnApp) return Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
                         val config = ToneEqConfig.fromBundle(args)
                         audioEngine.applyToneEqConfig(config)
                     }
                     COMMAND_RELOAD_EQ -> {
+                        if (!isOwnApp) return Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
                         audioEngine.reloadParametricEqFromPrefs()
                     }
                     COMMAND_SET_AUDIO_OFFLOAD -> {
+                        if (!isOwnApp) return Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
                         val enabled = args.getBoolean("enabled", false)
                         audioEngine.setAudioOffloadEnabled(enabled)
                     }
+                    // Car-Buttons zusätzlich für Auto-Controller erlauben
                     COMMAND_TOGGLE_FAVORITE -> {
+                        if (!isOwnApp && !isCarController) return Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
                         toggleCurrentItemFavorite()
                     }
                     COMMAND_TOGGLE_SHUFFLE -> {
+                        if (!isOwnApp && !isCarController) return Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
                         audioEngine.player.shuffleModeEnabled = !audioEngine.player.shuffleModeEnabled
                         refreshCarMediaButtonPreferences()
                         saveCurrentPlaybackState()
                     }
                     COMMAND_CYCLE_REPEAT -> {
+                        if (!isOwnApp && !isCarController) return Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
                         audioEngine.player.repeatMode = PlaybackLogic.nextRepeatMode(audioEngine.player.repeatMode)
                         refreshCarMediaButtonPreferences()
                         saveCurrentPlaybackState()
                     }
+                    else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }

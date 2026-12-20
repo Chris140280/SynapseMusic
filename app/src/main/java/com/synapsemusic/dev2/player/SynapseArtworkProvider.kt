@@ -6,7 +6,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
+import android.os.Binder
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import androidx.annotation.DrawableRes
 import androidx.core.net.toUri
 import com.synapsemusic.dev2.AppConstants
@@ -32,6 +34,9 @@ class SynapseArtworkProvider : ContentProvider() {
             throw SecurityException("Only read-only mode is supported")
         }
         val appContext = context?.applicationContext ?: return null
+        if (!isTrustedCaller(appContext)) {
+            throw SecurityException("Artwork provider: untrusted caller uid ${Binder.getCallingUid()}")
+        }
         val targetUriString = uri.getQueryParameter(PARAM_URI)
             ?: throw FileNotFoundException("Missing uri parameter")
         val targetUri = targetUriString.toUri()
@@ -138,6 +143,18 @@ class SynapseArtworkProvider : ContentProvider() {
         return ParcelFileDescriptor.open(cacheFile, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
+    /**
+     * Prüft den aufrufenden Binder: eigene App, System-UID oder allowlistete
+     * System-/Auto-Pakete. Verhindert, dass beliebige Apps den Provider als
+     * Confused Deputy missbrauchen (Datei-Zugriff / Remote-Fetch im App-Namen).
+     */
+    private fun isTrustedCaller(context: Context): Boolean {
+        val callingUid = Binder.getCallingUid()
+        if (callingUid == Process.myUid() || callingUid == Process.SYSTEM_UID) return true
+        val callerPackages = context.packageManager.getPackagesForUid(callingUid) ?: return false
+        return callerPackages.any { it in TRUSTED_CALLER_PACKAGES }
+    }
+
     override fun query(
         uri: Uri,
         projection: Array<out String>?,
@@ -164,6 +181,15 @@ class SynapseArtworkProvider : ContentProvider() {
         private const val CACHE_FOLDER = "auto_artwork"
         private const val CACHE_TTL_MS = 7L * 24L * 60L * 60L * 1000L
         private const val MAX_REMOTE_IMAGE_BYTES = 5L * 1024L * 1024L
+
+        /** System-/Auto-Pakete, die Artwork-URIs auflösen dürfen (neben eigener UID + System-UID). */
+        private val TRUSTED_CALLER_PACKAGES = setOf(
+            "com.google.android.projection.gearhead",    // Android Auto (Phone-Projection)
+            "com.google.android.apps.mediashell",         // Android Auto integriert
+            "com.google.android.googlequicksearchbox",   // Google Assistant
+            "com.android.systemui",                       // System-UI (Media-Notification)
+            "com.android.bluetooth"                       // Bluetooth/AVRCP
+        )
 
         fun authority(context: Context): String = "${context.packageName}.artwork"
 

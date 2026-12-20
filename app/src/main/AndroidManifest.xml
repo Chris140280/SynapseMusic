@@ -26,6 +26,9 @@
     <!-- In-app update: download and install APK from GitHub Releases -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Cleartext bleibt erlaubt, weil Web-Radio-Streams beliebige http://-URLs
+         nutzen können (ExoPlayer unterliegt der Network Security Policy).
+         Der WiFi-Transfer-Server ist eingehend und davon nicht betroffen. -->
     <application
         android:name=".SynapseApp"
         android:allowBackup="true"
@@ -58,6 +61,10 @@
         </activity>
 
         <!-- Media3 Playback Service & MediaLibraryService for Android Auto -->
+        <!-- exported=true ist erforderlich, damit SystemUI (Media-Notification),
+             Android Auto und Assistant die Session binden können.
+             Sensible Custom-Commands sind in onCustomCommand auf die eigene App
+             bzw. Auto-Controller beschränkt. -->
         <service
             android:name=".player.PlaybackService"
             android:foregroundServiceType="mediaPlayback"
@@ -79,6 +86,8 @@
         </receiver>
 
         <!-- ContentProvider for Android Auto Artwork (Local Covers & Radio Favicons) -->
+        <!-- exported=true fuer Android Auto / SystemUI Cover-Anzeige;
+             openFile() prueft den Caller (eigene UID, System-UID, Allowlist). -->
         <provider
             android:name=".player.SynapseArtworkProvider"
             android:authorities="${applicationId}.artwork"
