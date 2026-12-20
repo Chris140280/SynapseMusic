@@ -120,15 +120,15 @@ object GitHubUpdateChecker {
         val c = parseVersion(candidate)
         val b = parseVersion(current)
         if (c == null || b == null) {
-            // Nur wenn BEIDE Seiten nicht parsebar sind, darf der String-Vergleich
-            // ein Update anbieten – bei nur einer unparsebaren Seite ist nicht
-            // verifizierbar, welche Version neuer ist (konservativ: kein Update).
             if (c == null && b == null) {
+                // Beide Seiten unparsebar: nur bei unterschiedlichem String ein Update anbieten
                 val cleanedCandidate = candidate.trim().removePrefix("v").removePrefix("V")
                 val cleanedCurrent = current.trim().removePrefix("v").removePrefix("V")
                 return cleanedCandidate.isNotBlank() && cleanedCandidate != cleanedCurrent
             }
-            return false
+            // Genau eine Seite unparsebar: parsebarer Kandidat gegen unbekannte
+            // installierte Version -> Update anbieten; unparsebarer Kandidat -> nicht.
+            return c != null
         }
         return compareVersions(c, b) > 0
     }
