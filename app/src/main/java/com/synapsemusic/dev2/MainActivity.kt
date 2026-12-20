@@ -400,6 +400,7 @@ class MainActivity : ComponentActivity() {
                     onUpdateDismiss = { updateViewModel.dismiss() },
                     onUpdateOpenPermissionSettings = { updateViewModel.openInstallPermissionSettings() },
                     onUpdateOpenInBrowser = { updateViewModel.openReleaseInBrowser() },
+                    onUpdateRetryInstall = { updateViewModel.retryInstall() },
                     onCheckForUpdate = { updateViewModel.checkForUpdate(force = true) },
                     widgetBackground = settingsViewModel.widgetBackground.collectAsState().value,
                     widgetTextStyle = settingsViewModel.widgetTextStyle.collectAsState().value,

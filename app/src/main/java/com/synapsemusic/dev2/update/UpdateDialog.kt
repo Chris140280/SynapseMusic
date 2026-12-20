@@ -26,7 +26,8 @@ fun UpdateDialog(
     onDownload: (GitHubRelease) -> Unit,
     onDismiss: () -> Unit,
     onOpenPermissionSettings: () -> Unit,
-    onOpenInBrowser: () -> Unit = {}
+    onOpenInBrowser: () -> Unit = {},
+    onRetryInstall: () -> Unit = {}
 ) {
     when (state) {
         is UpdateViewModel.State.UpdateAvailable -> {
@@ -155,11 +156,17 @@ fun UpdateDialog(
                 containerColor = synapseSheetContainerColor(),
                 title = { Text("Installation nicht möglich", fontWeight = FontWeight.Bold) },
                 text = {
-                    Text(
-                        text = "Das System-Installationsfenster konnte nicht geöffnet werden. " +
-                            "Du kannst die APK stattdessen im Browser laden und von dort installieren.",
-                        fontSize = 14.sp
-                    )
+                    Column {
+                        Text(
+                            text = state.reason,
+                            fontSize = 13.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Du kannst die APK stattdessen im Browser laden und von dort installieren.",
+                            fontSize = 14.sp
+                        )
+                    }
                 },
                 confirmButton = {
                     Button(
@@ -185,6 +192,51 @@ fun UpdateDialog(
                 text = { Text("Das System-Installationsfenster wurde geöffnet. Bitte bestätige die Installation.", fontSize = 14.sp) },
                 confirmButton = {
                     TextButton(onClick = onDismiss) { Text("OK") }
+                }
+            )
+        }
+
+        is UpdateViewModel.State.DownloadDone -> {
+            AlertDialog(
+                onDismissRequest = {},
+                containerColor = synapseSheetContainerColor(),
+                title = { Text("Installation wird vorbereitet…", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        CircularProgressIndicator(color = SynapsePrimary)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Die heruntergeladene APK wird geprüft.", fontSize = 13.sp)
+                    }
+                },
+                confirmButton = {}
+            )
+        }
+
+        is UpdateViewModel.State.InstallDeferred -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                containerColor = synapseSheetContainerColor(),
+                title = { Text("Installation pausiert", fontWeight = FontWeight.Bold) },
+                text = {
+                    Text(
+                        text = "Die App war im Hintergrund, als der Download fertig wurde. " +
+                            "Android erlaubt den Installer-Start nur aus dem Vordergrund. " +
+                            "Starte die Installation jetzt.",
+                        fontSize = 14.sp
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = onRetryInstall,
+                        colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary)
+                    ) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Jetzt installieren")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) { Text("Später") }
                 }
             )
         }

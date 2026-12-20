@@ -2,13 +2,18 @@ package com.synapsemusic.dev2.update
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import com.synapsemusic.dev2.BuildConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class UpdateViewModel(application: Application) : AndroidViewModel(application) {
@@ -22,7 +27,8 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         data class Downloading(val percent: Int, val downloadedBytes: Long, val totalBytes: Long) : State()
         data class DownloadDone(val file: File) : State()
         data class InstallReady(val file: File) : State()
-        data class InstallFailed(val release: GitHubRelease) : State()
+        data class InstallDeferred(val file: File) : State()
+        data class InstallFailed(val release: GitHubRelease, val reason: String) : State()
         data class Error(val message: String) : State()
         object UpToDate : State()
     }
@@ -70,10 +76,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
                     is DownloadState.Progress -> _state.value = State.Downloading(
                         dlState.percent, dlState.downloadedBytes, dlState.totalBytes
                     )
-                    is DownloadState.Done -> {
-                        _state.value = State.DownloadDone(dlState.file)
-                        prepareInstall(dlState.file)
-                    }
+                    is DownloadState.Done -> prepareInstall(dlState.file)
                     is DownloadState.Error -> _state.value = State.Error(dlState.message)
                     is DownloadState.Idle -> {}
                 }
@@ -81,23 +84,74 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Bereitet die Installation vor: Validierung auf IO, dann Installer-Start
+     * auf dem Main-Thread – aber nur, wenn die App im Vordergrund ist.
+     * Sonst wird die Installation aufgeschoben (State.InstallDeferred).
+     */
     private fun prepareInstall(file: File) {
-        if (!UpdateInstaller.canRequestPackageInstalls(context)) {
-            _state.value = State.Error("Bitte erlaube \"Installieren unbekannter Apps\" in den Systemeinstellungen.")
-            return
+        viewModelScope.launch {
+            _state.value = State.DownloadDone(file)
+            Log.i(TAG, "Installation vorbereitet für ${file.name} (${file.length()} Bytes)")
+
+            if (!UpdateInstaller.canRequestPackageInstalls(context)) {
+                _state.value = State.Error("Bitte erlaube \"Installieren unbekannter Apps\" in den Systemeinstellungen.")
+                return@launch
+            }
+
+            val validation = withContext(Dispatchers.IO) {
+                UpdateInstaller.validateApk(context, file)
+            }
+            if (validation is InstallResult.Failure) {
+                Log.w(TAG, "APK-Validierung fehlgeschlagen: ${validation.message}")
+                _state.value = State.Error(validation.message)
+                return@launch
+            }
+
+            if (!isAppInForeground()) {
+                Log.i(TAG, "App im Hintergrund – Installation aufgeschoben")
+                _state.value = State.InstallDeferred(file)
+                return@launch
+            }
+
+            startInstall(file)
         }
-        val release = currentRelease
-        // Primär: System-Paketinstaller direkt per ACTION_VIEW öffnen (zuverlässig)
-        // Fallback: PackageInstaller-Session
-        val ok = UpdateInstaller.openWithSystemInstaller(context, file) ||
-            UpdateInstaller.installApk(context, file)
-        _state.value = if (ok) {
-            State.InstallReady(file)
-        } else if (release != null) {
-            State.InstallFailed(release)
-        } else {
-            State.Error("Installations-Session konnte nicht gestartet werden")
+    }
+
+    /** Startet den Installer – muss bei sichtbarer App auf dem Main-Thread laufen. */
+    private suspend fun startInstall(file: File) {
+        when (val primary = UpdateInstaller.openWithSystemInstaller(context, file)) {
+            is InstallResult.Success -> {
+                _state.value = State.InstallReady(file)
+            }
+            is InstallResult.Failure -> {
+                Log.w(TAG, "Primärer Installer fehlgeschlagen: ${primary.message} – Fallback PackageInstaller")
+                when (val fallback = UpdateInstaller.installApk(context, file)) {
+                    is InstallResult.Success -> _state.value = State.InstallReady(file)
+                    is InstallResult.Failure -> {
+                        val release = currentRelease
+                        val reason = "${primary.message}\nFallback: ${fallback.message}"
+                        _state.value = if (release != null) {
+                            State.InstallFailed(release, reason)
+                        } else {
+                            State.Error(reason)
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    /** Erneuter Installationsversuch aus State.InstallDeferred (App wieder im Vordergrund). */
+    fun retryInstall() {
+        val current = _state.value
+        if (current is State.InstallDeferred) {
+            prepareInstall(current.file)
+        }
+    }
+
+    private fun isAppInForeground(): Boolean {
+        return ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
     }
 
     /** Fallback: APK bzw. Release-Seite im Browser öffnen. */
@@ -122,5 +176,9 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
             current is State.InstallReady || current is State.Error) {
             // zurück zur Update-Verfügbar-Ansicht wird vom UI über release gemerkt
         }
+    }
+
+    private companion object {
+        const val TAG = "SynapseUpdate"
     }
 }

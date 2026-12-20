@@ -162,6 +162,7 @@ fun HomeScreen(
     onUpdateDismiss: () -> Unit = {},
     onUpdateOpenPermissionSettings: () -> Unit = {},
     onUpdateOpenInBrowser: () -> Unit = {},
+    onUpdateRetryInstall: () -> Unit = {},
     onCheckForUpdate: () -> Unit = {},
     widgetBackground: WidgetBackground = WidgetBackground.OPAQUE,
     widgetTextStyle: WidgetTextStyle = WidgetTextStyle.LIGHT_TEXT,
@@ -185,7 +186,8 @@ fun HomeScreen(
         onDownload = onUpdateDownload,
         onDismiss = onUpdateDismiss,
         onOpenPermissionSettings = onUpdateOpenPermissionSettings,
-        onOpenInBrowser = onUpdateOpenInBrowser
+        onOpenInBrowser = onUpdateOpenInBrowser,
+        onRetryInstall = onUpdateRetryInstall
     )
 
     val matchingFavoriteStation = remember(currentTrack, favoriteRadioStations) {

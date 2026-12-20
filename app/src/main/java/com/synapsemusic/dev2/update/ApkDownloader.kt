@@ -2,6 +2,7 @@ package com.synapsemusic.dev2.update
 
 import android.content.Context
 import android.os.Environment
+import android.util.Log
 import com.synapsemusic.dev2.AppConstants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ sealed class DownloadState {
 
 object ApkDownloader {
 
+    private const val TAG = "SynapseUpdate"
     private const val MAX_APK_BYTES = 200L * 1024L * 1024L // 200 MB Sicherheitslimit
 
     fun downloadApk(
@@ -41,6 +43,7 @@ object ApkDownloader {
             }
 
             if (conn.responseCode !in 200..299) {
+                Log.e(TAG, "APK-Download fehlgeschlagen: HTTP ${conn.responseCode} für $downloadUrl")
                 emit(DownloadState.Error("Download fehlgeschlagen: HTTP ${conn.responseCode}"))
                 return@flow
             }
@@ -80,11 +83,13 @@ object ApkDownloader {
             }
 
             if (targetFile.exists() && targetFile.length() > 0L) {
+                Log.i(TAG, "APK-Download abgeschlossen: ${targetFile.name} (${targetFile.length()} Bytes)")
                 emit(DownloadState.Done(targetFile))
             } else {
                 emit(DownloadState.Error("APK-Datei ist leer"))
             }
         } catch (e: Exception) {
+            Log.e(TAG, "APK-Download-Exception", e)
             emit(DownloadState.Error(e.localizedMessage ?: "Download-Fehler"))
         }
     }.flowOn(Dispatchers.IO)
