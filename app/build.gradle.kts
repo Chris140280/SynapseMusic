@@ -18,8 +18,8 @@ extensions.configure<ApplicationExtension> {
         minSdk = 26
         targetSdk = 37
         // Version per -PversionName/-PversionCode überschreibbar (CI leitet sie aus dem Git-Tag ab)
-        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 22
-        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.22"
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 23
+        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.23"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
