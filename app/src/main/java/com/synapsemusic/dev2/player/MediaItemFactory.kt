@@ -4,9 +4,11 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.DrawableRes
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 import com.synapsemusic.dev2.R
 import com.synapsemusic.dev2.data.db.RadioStationEntity
@@ -17,6 +19,7 @@ import java.util.Locale
  * Baut MediaItems für Browsing (Android Auto) und Wiedergabe.
  * Aus PlaybackService ausgelagert.
  */
+@OptIn(UnstableApi::class)
 class MediaItemFactory(private val context: Context) {
 
     fun createCategoryFolder(
