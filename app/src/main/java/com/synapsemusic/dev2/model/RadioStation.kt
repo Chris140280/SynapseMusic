@@ -54,7 +54,7 @@ data class RadioStation(
             albumId = Track.RADIO_ALBUM_ID,
             durationMs = 0L, // Live Radio Stream
             contentUri = url.toUri(),
-            albumArtUri = favicon?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) },
+            albumArtUri = favicon?.takeIf { it.isNotBlank() }?.let { it.toUri() },
             path = url,
             sizeBytes = 0L,
             mimeType = resolvedMimeType,

@@ -2,6 +2,8 @@ package com.synapsemusic.dev2.data.network
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import com.synapsemusic.dev2.AppConstants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,7 +41,7 @@ class ArtistImageFetcher(private val context: Context) {
         val key = cacheKey(artistName)
         val uriStr = prefs.getString(key, null) ?: return null
         val file = File(artistsDir, fileNameFor(artistName))
-        return if (file.exists()) Uri.fromFile(file) else Uri.parse(uriStr)
+        return if (file.exists()) Uri.fromFile(file) else uriStr.toUri()
     }
 
     suspend fun fetchArtistImage(artistName: String): Uri? = withContext(Dispatchers.IO) {
@@ -157,7 +159,7 @@ class ArtistImageFetcher(private val context: Context) {
     }
 
     private fun cache(artistName: String, uri: Uri) {
-        prefs.edit().putString(cacheKey(artistName), uri.toString()).apply()
+        prefs.edit { putString(cacheKey(artistName), uri.toString()) }
     }
 
     private fun cacheKey(artistName: String): String = "artist_${fileNameFor(artistName)}"

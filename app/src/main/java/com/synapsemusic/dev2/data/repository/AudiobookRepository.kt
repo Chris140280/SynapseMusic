@@ -6,6 +6,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.core.net.toUri
 import com.synapsemusic.dev2.data.db.AudiobookChapterEntity
 import com.synapsemusic.dev2.data.db.AudiobookDao
 import com.synapsemusic.dev2.data.db.AudiobookEntity
@@ -287,7 +288,7 @@ class AudiobookRepository(
         dao.deleteAudiobook(bookId)
         book?.coverUriString?.let { uriStr ->
             runCatching {
-                val parsed = Uri.parse(uriStr)
+                val parsed = uriStr.toUri()
                 if (parsed.scheme == "file") {
                     val path = parsed.path
                     if (path != null) {

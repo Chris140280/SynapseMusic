@@ -90,7 +90,7 @@ class MediaItemFactory(private val context: Context) {
         }
         return MediaItem.Builder()
             .setMediaId(mediaId)
-            .setUri(Uri.parse(track.contentUriString))
+            .setUri(track.contentUriString.toUri())
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(track.title)

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import com.synapsemusic.dev2.model.MusicFolder
 import com.synapsemusic.dev2.ui.theme.AppColorTheme
 import com.synapsemusic.dev2.ui.theme.AppThemeMode
@@ -56,32 +58,32 @@ class MusicFolderPreferences(private val context: Context) {
 
     fun setAutoFetchMetadataEnabled(enabled: Boolean) {
         _isAutoFetchMetadataEnabled.value = enabled
-        prefs.edit().putBoolean(KEY_AUTO_FETCH_METADATA, enabled).apply()
+        prefs.edit { putBoolean(KEY_AUTO_FETCH_METADATA, enabled) }
     }
 
     fun setColorTheme(theme: AppColorTheme) {
         _colorTheme.value = theme
-        prefs.edit().putString(KEY_COLOR_THEME, theme.name).apply()
+        prefs.edit { putString(KEY_COLOR_THEME, theme.name) }
     }
 
     fun setThemeMode(mode: AppThemeMode) {
         _themeMode.value = mode
-        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        prefs.edit { putString(KEY_THEME_MODE, mode.name) }
     }
 
     fun setBitPerfectEnabled(enabled: Boolean) {
         _bitPerfectEnabled.value = enabled
-        prefs.edit().putBoolean(KEY_BIT_PERFECT, enabled).apply()
+        prefs.edit { putBoolean(KEY_BIT_PERFECT, enabled) }
     }
 
     fun setPauseOnUnplug(enabled: Boolean) {
         _pauseOnUnplug.value = enabled
-        prefs.edit().putBoolean(KEY_PAUSE_ON_UNPLUG, enabled).apply()
+        prefs.edit { putBoolean(KEY_PAUSE_ON_UNPLUG, enabled) }
     }
 
     fun setHighResOffload(enabled: Boolean) {
         _highResOffload.value = enabled
-        prefs.edit().putBoolean(KEY_HIGH_RES_OFFLOAD, enabled).apply()
+        prefs.edit { putBoolean(KEY_HIGH_RES_OFFLOAD, enabled) }
     }
 
     fun addFolderUri(uri: Uri): MusicFolder? {
@@ -120,7 +122,7 @@ class MusicFolderPreferences(private val context: Context) {
         }
 
         try {
-            val uri = Uri.parse(folder.uriString)
+            val uri = folder.uriString.toUri()
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
             context.contentResolver.releasePersistableUriPermission(uri, flags)
         } catch (_: Exception) {}
@@ -128,7 +130,7 @@ class MusicFolderPreferences(private val context: Context) {
 
     fun setFilterEnabled(enabled: Boolean) {
         _isFilterEnabled.value = enabled
-        prefs.edit().putBoolean(KEY_FILTER_ENABLED, enabled).apply()
+        prefs.edit { putBoolean(KEY_FILTER_ENABLED, enabled) }
     }
 
     fun getSuggestedFolders(): List<MusicFolder> {
@@ -189,7 +191,7 @@ class MusicFolderPreferences(private val context: Context) {
             }
             jsonArray.put(obj)
         }
-        prefs.edit().putString(KEY_FOLDERS_JSON, jsonArray.toString()).apply()
+        prefs.edit { putString(KEY_FOLDERS_JSON, jsonArray.toString()) }
     }
 
     companion object {

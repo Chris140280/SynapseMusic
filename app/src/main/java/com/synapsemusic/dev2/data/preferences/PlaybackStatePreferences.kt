@@ -1,6 +1,7 @@
 package com.synapsemusic.dev2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.media3.common.Player
 import org.json.JSONArray
 
@@ -40,13 +41,13 @@ class PlaybackStatePreferences(context: Context) {
             jsonArray.put(id)
         }
 
-        prefs.edit()
-            .putString(KEY_QUEUE_IDS, jsonArray.toString())
-            .putInt(KEY_CURRENT_INDEX, adjustedIndex)
-            .putLong(KEY_POSITION_MS, positionMs.coerceAtLeast(0L))
-            .putBoolean(KEY_SHUFFLE_ENABLED, shuffleEnabled)
-            .putInt(KEY_REPEAT_MODE, repeatMode)
-            .apply()
+        prefs.edit {
+            putString(KEY_QUEUE_IDS, jsonArray.toString())
+            putInt(KEY_CURRENT_INDEX, adjustedIndex)
+            putLong(KEY_POSITION_MS, positionMs.coerceAtLeast(0L))
+            putBoolean(KEY_SHUFFLE_ENABLED, shuffleEnabled)
+            putInt(KEY_REPEAT_MODE, repeatMode)
+        }
     }
 
     fun loadState(): SavedPlaybackState? {

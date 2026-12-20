@@ -2,6 +2,7 @@ package com.synapsemusic.dev2.data.network
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import com.synapsemusic.dev2.AppConstants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -213,7 +214,7 @@ class AlbumMetadataFetcher(private val context: Context) {
             if (selectedUrl.isNullOrBlank()) return null
 
             val localUri = downloadAndSaveImage(selectedUrl, albumId)
-            Pair(selectedUrl, localUri ?: Uri.parse(selectedUrl))
+            Pair(selectedUrl, localUri ?: selectedUrl.toUri())
         } catch (_: Exception) {
             null
         }
@@ -272,7 +273,7 @@ class AlbumMetadataFetcher(private val context: Context) {
                 year = year,
                 genre = genre,
                 coverUrl = coverXl.ifBlank { null },
-                localCoverUri = localCoverUri ?: coverXl.ifBlank { null }?.let { Uri.parse(it) },
+                localCoverUri = localCoverUri ?: coverXl.ifBlank { null }?.let { it.toUri() },
                 source = "Deezer API"
             )
         } catch (_: Exception) {

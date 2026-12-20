@@ -46,7 +46,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="Keine Wiedergabe"
+                    android:text="@string/widget_no_playback"
                     android:textColor="#FFFFFF"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -61,7 +61,7 @@
                     android:paddingTop="1dp"
                     android:paddingEnd="5dp"
                     android:paddingBottom="1dp"
-                    android:text="Hi-Res"
+                    android:text="@string/widget_hires_badge"
                     android:textColor="#FFD700"
                     android:textSize="10sp"
                     android:textStyle="bold"
@@ -75,7 +75,7 @@
                 android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Synapse Music • CHFDev (Christian Franke)"
+                android:text="@string/widget_default_subtitle"
                 android:textColor="#9CA3AF"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -94,7 +94,7 @@
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_widget_prev"
-                android:contentDescription="Vorheriger Titel" />
+                android:contentDescription="@string/widget_prev_title" />
 
             <ImageButton
                 android:id="@+id/widget_btn_play_pause"
@@ -105,7 +105,7 @@
                 android:background="@drawable/widget_play_btn_bg"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_widget_play"
-                android:contentDescription="Wiedergabe umschalten" />
+                android:contentDescription="@string/widget_toggle_playback" />
 
             <ImageButton
                 android:id="@+id/widget_btn_next"
@@ -114,7 +114,7 @@
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_widget_next"
-                android:contentDescription="Nächster Titel" />
+                android:contentDescription="@string/widget_next_title" />
         </LinearLayout>
     </LinearLayout>
 
@@ -146,7 +146,7 @@
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:scaleType="centerInside"
             android:src="@drawable/ic_widget_shuffle"
-            android:contentDescription="Shuffle umschalten" />
+            android:contentDescription="@string/widget_toggle_shuffle" />
 
         <ImageButton
             android:id="@+id/widget_btn_like"
@@ -156,7 +156,7 @@
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:scaleType="centerInside"
             android:src="@drawable/ic_widget_like"
-            android:contentDescription="Als Favorit markieren" />
+            android:contentDescription="@string/widget_mark_favorite" />
 
         <ImageButton
             android:id="@+id/widget_btn_repeat"
@@ -166,7 +166,7 @@
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:scaleType="centerInside"
             android:src="@drawable/ic_widget_repeat"
-            android:contentDescription="Repeat umschalten" />
+            android:contentDescription="@string/widget_toggle_repeat" />
     </LinearLayout>
 
 </LinearLayout>

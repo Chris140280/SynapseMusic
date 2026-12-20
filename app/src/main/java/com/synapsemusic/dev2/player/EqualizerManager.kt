@@ -2,6 +2,7 @@ package com.synapsemusic.dev2.player
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.synapsemusic.dev2.model.EqFilterType
 import com.synapsemusic.dev2.model.ParametricEqBand
 import com.synapsemusic.dev2.model.ParametricEqConfig
@@ -62,19 +63,19 @@ class EqualizerManager(context: Context) {
     }
 
     fun saveAndApplyConfig(config: ParametricEqConfig) {
-        val editor = prefs.edit()
-        editor.putBoolean(PREF_ENABLED, config.enabled)
-        editor.putFloat(PREF_PREAMP_DB, config.preAmpDb)
-        editor.putInt(PREF_PRESET, config.selectedPresetIndex)
+        prefs.edit {
+            putBoolean(PREF_ENABLED, config.enabled)
+            putFloat(PREF_PREAMP_DB, config.preAmpDb)
+            putInt(PREF_PRESET, config.selectedPresetIndex)
 
-        config.bands.forEachIndexed { idx, band ->
-            editor.putBoolean("${PREF_PEQ_BAND_PREFIX}${idx}_enabled", band.enabled)
-            editor.putString("${PREF_PEQ_BAND_PREFIX}${idx}_type", band.filterType.name)
-            editor.putFloat("${PREF_PEQ_BAND_PREFIX}${idx}_freq", band.frequencyHz)
-            editor.putFloat("${PREF_PEQ_BAND_PREFIX}${idx}_gain", band.gainDb)
-            editor.putFloat("${PREF_PEQ_BAND_PREFIX}${idx}_q", band.qFactor)
+            config.bands.forEachIndexed { idx, band ->
+                putBoolean("${PREF_PEQ_BAND_PREFIX}${idx}_enabled", band.enabled)
+                putString("${PREF_PEQ_BAND_PREFIX}${idx}_type", band.filterType.name)
+                putFloat("${PREF_PEQ_BAND_PREFIX}${idx}_freq", band.frequencyHz)
+                putFloat("${PREF_PEQ_BAND_PREFIX}${idx}_gain", band.gainDb)
+                putFloat("${PREF_PEQ_BAND_PREFIX}${idx}_q", band.qFactor)
+            }
         }
-        editor.apply()
 
         processor?.updateConfig(config)
     }
@@ -109,16 +110,16 @@ class EqualizerManager(context: Context) {
     }
 
     fun saveAndApplyToneConfig(config: ToneEqConfig) {
-        val editor = prefs.edit()
-        editor.putBoolean(PREF_TONE_ENABLED, config.enabled)
-        editor.putFloat(PREF_TONE_VOLUME_DB, config.volumeDb)
-        editor.putFloat(PREF_TONE_BASS_DB, config.bassDb)
-        editor.putFloat(PREF_TONE_TREBLE_DB, config.trebleDb)
-        editor.putInt(PREF_TONE_GEQ_PRESET, config.graphicPresetIndex)
-        config.graphicBands.forEachIndexed { idx, gain ->
-            editor.putFloat("$PREF_TONE_GEQ_BAND_PREFIX$idx", gain)
+        prefs.edit {
+            putBoolean(PREF_TONE_ENABLED, config.enabled)
+            putFloat(PREF_TONE_VOLUME_DB, config.volumeDb)
+            putFloat(PREF_TONE_BASS_DB, config.bassDb)
+            putFloat(PREF_TONE_TREBLE_DB, config.trebleDb)
+            putInt(PREF_TONE_GEQ_PRESET, config.graphicPresetIndex)
+            config.graphicBands.forEachIndexed { idx, gain ->
+                putFloat("$PREF_TONE_GEQ_BAND_PREFIX$idx", gain)
+            }
         }
-        editor.apply()
 
         processor?.updateToneConfig(config)
     }

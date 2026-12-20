@@ -1,6 +1,7 @@
 package com.synapsemusic.dev2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,27 +58,27 @@ class WidgetThemePreferences(context: Context) {
         WidgetTextStyle.fromKey(prefs.getString(KEY_TEXT_STYLE, null) ?: migrateLegacyTextStyle())
 
     fun saveGlobal(background: WidgetBackground, textStyle: WidgetTextStyle) {
-        prefs.edit()
-            .putString(KEY_BACKGROUND, background.key)
-            .putString(KEY_TEXT_STYLE, textStyle.key)
-            .apply()
+        prefs.edit {
+            putString(KEY_BACKGROUND, background.key)
+            putString(KEY_TEXT_STYLE, textStyle.key)
+        }
         _background.value = background
         _textStyle.value = textStyle
     }
 
     /** Pro-Instanz-Override (appWidgetId). */
     fun saveForWidget(appWidgetId: Int, background: WidgetBackground, textStyle: WidgetTextStyle) {
-        prefs.edit()
-            .putString(KEY_BACKGROUND_PREFIX + appWidgetId, background.key)
-            .putString(KEY_TEXT_STYLE_PREFIX + appWidgetId, textStyle.key)
-            .apply()
+        prefs.edit {
+            putString(KEY_BACKGROUND_PREFIX + appWidgetId, background.key)
+            putString(KEY_TEXT_STYLE_PREFIX + appWidgetId, textStyle.key)
+        }
     }
 
     fun clearForWidget(appWidgetId: Int) {
-        prefs.edit()
-            .remove(KEY_BACKGROUND_PREFIX + appWidgetId)
-            .remove(KEY_TEXT_STYLE_PREFIX + appWidgetId)
-            .apply()
+        prefs.edit {
+            remove(KEY_BACKGROUND_PREFIX + appWidgetId)
+            remove(KEY_TEXT_STYLE_PREFIX + appWidgetId)
+        }
     }
 
     /** Theme für eine konkrete Widget-Instanz, fällt auf den globalen Standard zurück. */

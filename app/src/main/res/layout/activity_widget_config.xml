@@ -13,7 +13,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Widget-Design"
+            android:text="@string/widget_config_title"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -22,7 +22,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Gilt nur für dieses Widget. Andere Widgets bleiben unverändert."
+            android:text="@string/widget_config_scope_hint"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="13sp" />
 
@@ -30,7 +30,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="HINTERGRUND"
+            android:text="@string/widget_config_background_label"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -45,32 +45,32 @@
                 android:id="@+id/radio_bg_opaque"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Deckend (dunkel)" />
+                android:text="@string/widget_bg_opaque" />
 
             <RadioButton
                 android:id="@+id/radio_bg_semi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Halbtransparent (dunkel)" />
+                android:text="@string/widget_bg_semitransparent" />
 
             <RadioButton
                 android:id="@+id/radio_bg_transparent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Transparent" />
+                android:text="@string/widget_bg_transparent" />
 
             <RadioButton
                 android:id="@+id/radio_bg_light"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Hell" />
+                android:text="@string/widget_bg_light" />
         </RadioGroup>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="TEXTFARBE"
+            android:text="@string/widget_config_textcolor_label"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -85,13 +85,13 @@
                 android:id="@+id/radio_text_light"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Hell (weiß)" />
+                android:text="@string/widget_text_light" />
 
             <RadioButton
                 android:id="@+id/radio_text_dark"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Dunkel" />
+                android:text="@string/widget_text_dark" />
         </RadioGroup>
 
         <LinearLayout
@@ -106,14 +106,14 @@
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Abbrechen" />
+                android:text="@string/cancel" />
 
             <Button
                 android:id="@+id/btn_ok"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Hinzufügen" />
+                android:text="@string/add" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

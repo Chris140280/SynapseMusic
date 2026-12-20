@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -654,7 +655,7 @@ class MainActivity : ComponentActivity() {
                 builder.setClippingConfiguration(clip)
             }
 
-            val artUri = book.coverUriString?.let { Uri.parse(it) }
+            val artUri = book.coverUriString?.let { it.toUri() }
             val carArtUri = artUri?.let { SynapseArtworkProvider.toCarArtworkUri(this@MainActivity, it) } ?: artUri
             builder.setMediaMetadata(
                 MediaMetadata.Builder()
@@ -687,8 +688,8 @@ class MainActivity : ComponentActivity() {
             album = book.title,
             albumId = -100L - book.id,
             durationMs = chapter.effectiveDurationMs,
-            contentUri = Uri.parse(chapter.contentUriString),
-            albumArtUri = book.coverUriString?.let { Uri.parse(it) },
+            contentUri = chapter.contentUriString.toUri(),
+            albumArtUri = book.coverUriString?.let { it.toUri() },
             path = chapter.contentUriString,
             sizeBytes = 0L,
             mimeType = "audio/*",

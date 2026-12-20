@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -36,7 +37,7 @@ object UpdateInstaller {
         // ACTION_MANAGE_UNKNOWN_APP_SOURCES ist ab API 26 verfügbar (minSdk 26)
         val intent = Intent(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-            Uri.parse("package:${context.packageName}")
+            "package:${context.packageName}".toUri()
         ).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
@@ -223,7 +224,7 @@ object UpdateInstaller {
     /** Öffnet eine URL (APK-Download oder Release-Seite) im Browser — Fallback für den Installer. */
     fun openInBrowser(context: Context, url: String) {
         try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             context.startActivity(intent)
