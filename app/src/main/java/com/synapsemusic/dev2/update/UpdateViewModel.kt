@@ -2,6 +2,8 @@ package com.synapsemusic.dev2.update
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
@@ -9,6 +11,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import com.synapsemusic.dev2.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +28,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         object Checking : State()
         data class UpdateAvailable(val release: GitHubRelease) : State()
         data class Downloading(val percent: Int, val downloadedBytes: Long, val totalBytes: Long) : State()
+        data class ConfirmMeteredDownload(val release: GitHubRelease) : State()
         data class DownloadDone(val file: File) : State()
         data class InstallReady(val file: File) : State()
         data class InstallDeferred(val file: File) : State()
@@ -38,6 +42,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
 
     private var lastCheckTime = 0L
     private var currentRelease: GitHubRelease? = null
+    private var downloadJob: Job? = null
 
     fun checkForUpdate(force: Boolean = false) {
         val now = System.currentTimeMillis()
@@ -66,11 +71,27 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
 
     fun downloadUpdate(release: GitHubRelease) {
         currentRelease = release
-        val url = release.apkDownloadUrl ?: run {
+        if (release.apkDownloadUrl == null) {
             _state.value = State.Error("Kein Download-Link verfügbar")
             return
         }
-        viewModelScope.launch {
+        if (isMeteredNetwork()) {
+            _state.value = State.ConfirmMeteredDownload(release)
+            return
+        }
+        startDownload(release)
+    }
+
+    /** Nutzer hat den Mobilfunk-Hinweis bestätigt – Download trotz getakteter Verbindung starten. */
+    fun confirmMeteredDownload() {
+        val release = (_state.value as? State.ConfirmMeteredDownload)?.release ?: return
+        startDownload(release)
+    }
+
+    private fun startDownload(release: GitHubRelease) {
+        val url = release.apkDownloadUrl ?: return
+        downloadJob?.cancel()
+        downloadJob = viewModelScope.launch {
             // Alte APKs aus vorherigen Update-Versuchen entfernen, bevor die neue geladen wird
             ApkDownloader.cleanupOldDownloads(context)
             ApkDownloader.downloadApk(context, url, release.versionName).collect { dlState ->
@@ -84,6 +105,23 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
         }
+    }
+
+    /** Bricht einen laufenden Download ab und räumt die Teil-Datei auf. */
+    fun cancelDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _state.value = State.Idle
+        viewModelScope.launch {
+            ApkDownloader.cleanupOldDownloads(context)
+        }
+    }
+
+    private fun isMeteredNetwork(): Boolean {
+        val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+            ?: return false
+        return !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }
 
     /**

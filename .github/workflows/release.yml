@@ -54,7 +54,14 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build release APK
-        run: ./gradlew assembleRelease
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          MAJOR=$(echo "$VERSION" | cut -d. -f1 | grep -oE '^[0-9]+' || echo 0)
+          MINOR=$(echo "$VERSION" | cut -d. -f2 | grep -oE '^[0-9]+' || echo 0)
+          PATCH=$(echo "$VERSION" | cut -d. -f3 | grep -oE '^[0-9]+' || echo 0)
+          CODE=$(( ${MAJOR:-0} * 10000 + ${MINOR:-0} * 100 + ${PATCH:-0} ))
+          echo "Building versionName=$VERSION versionCode=$CODE"
+          ./gradlew assembleRelease -PversionName="$VERSION" -PversionCode="$CODE"
 
       - name: List release APKs
         run: ls -la app/build/outputs/apk/release/

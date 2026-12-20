@@ -17,8 +17,9 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.synapsemusic.dev2"
         minSdk = 26
         targetSdk = 37
-        versionCode = 22
-        versionName = "1.0.22"
+        // Version per -PversionName/-PversionCode überschreibbar (CI leitet sie aus dem Git-Tag ab)
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 22
+        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.22"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

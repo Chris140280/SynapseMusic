@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import com.synapsemusic.dev2.AppConstants
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -59,6 +61,8 @@ object ApkDownloader {
                     var downloaded = 0L
                     var lastPercent = -1
                     while (true) {
+                        // kooperativer Abbruch: reagiert auch ohne Progress-Emits
+                        currentCoroutineContext().ensureActive()
                         val read = input.read(buffer)
                         if (read == -1) break
                         output.write(buffer, 0, read)

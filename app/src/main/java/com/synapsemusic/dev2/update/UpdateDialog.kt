@@ -27,7 +27,9 @@ fun UpdateDialog(
     onDismiss: () -> Unit,
     onOpenPermissionSettings: () -> Unit,
     onOpenInBrowser: () -> Unit = {},
-    onRetryInstall: () -> Unit = {}
+    onRetryInstall: () -> Unit = {},
+    onCancelDownload: () -> Unit = {},
+    onConfirmMeteredDownload: () -> Unit = {}
 ) {
     when (state) {
         is UpdateViewModel.State.UpdateAvailable -> {
@@ -121,7 +123,39 @@ fun UpdateDialog(
                         Text(text = text, fontSize = 13.sp)
                     }
                 },
-                confirmButton = {}
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = onCancelDownload) { Text("Abbrechen") }
+                }
+            )
+        }
+
+        is UpdateViewModel.State.ConfirmMeteredDownload -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                containerColor = synapseSheetContainerColor(),
+                title = { Text("Mobile Datenverbindung", fontWeight = FontWeight.Bold) },
+                text = {
+                    Text(
+                        text = "Du bist mit einem getakteten Netz (mobile Daten) verbunden. " +
+                            "Der Download von Version ${state.release.versionName} verbraucht mobiles Datenvolumen. " +
+                            "Möchtest du trotzdem herunterladen?",
+                        fontSize = 14.sp
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = onConfirmMeteredDownload,
+                        colors = ButtonDefaults.buttonColors(containerColor = SynapsePrimary)
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Trotzdem laden")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) { Text("Abbrechen") }
+                }
             )
         }
 
