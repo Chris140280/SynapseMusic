@@ -1,7 +1,6 @@
 package com.synapsemusic.dev2.update
 
 import android.content.Context
-import android.os.Environment
 import android.util.Log
 import com.synapsemusic.dev2.AppConstants
 import kotlinx.coroutines.Dispatchers

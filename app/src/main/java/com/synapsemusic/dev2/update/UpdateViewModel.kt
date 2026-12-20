@@ -71,6 +71,8 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
         viewModelScope.launch {
+            // Alte APKs aus vorherigen Update-Versuchen entfernen, bevor die neue geladen wird
+            ApkDownloader.cleanupOldDownloads(context)
             ApkDownloader.downloadApk(context, url, release.versionName).collect { dlState ->
                 when (dlState) {
                     is DownloadState.Progress -> _state.value = State.Downloading(
@@ -168,14 +170,6 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
 
     fun dismiss() {
         _state.value = State.Idle
-    }
-
-    fun resetToUpdateAvailable() {
-        val current = _state.value
-        if (current is State.Downloading || current is State.DownloadDone ||
-            current is State.InstallReady || current is State.Error) {
-            // zurück zur Update-Verfügbar-Ansicht wird vom UI über release gemerkt
-        }
     }
 
     private companion object {

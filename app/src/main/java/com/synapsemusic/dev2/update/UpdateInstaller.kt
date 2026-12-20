@@ -28,23 +28,19 @@ object UpdateInstaller {
     private const val TAG = "SynapseUpdate"
 
     fun canRequestPackageInstalls(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.packageManager.canRequestPackageInstalls()
-        } else {
-            true // Vor Android 8.0 keine Einschränkung
-        }
+        // minSdk 26 (Android 8.0) – canRequestPackageInstalls ist ab API 26 verfügbar
+        return context.packageManager.canRequestPackageInstalls()
     }
 
     fun openInstallPermissionSettings(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}")
-            ).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            context.startActivity(intent)
+        // ACTION_MANAGE_UNKNOWN_APP_SOURCES ist ab API 26 verfügbar (minSdk 26)
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}")
+        ).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
+        context.startActivity(intent)
     }
 
     /**
