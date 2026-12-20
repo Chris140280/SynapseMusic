@@ -1,17 +1,12 @@
 package com.synapsemusic.dev2
 
-import android.Manifest
 import android.content.ComponentName
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
@@ -103,21 +98,7 @@ class MainActivity : ComponentActivity() {
     private var sleepTimerJob: Job? = null
     private var periodicSaveJob: Job? = null
 
-    private var pendingRefreshAfterPermission = false
-
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val audioGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions[Manifest.permission.READ_MEDIA_AUDIO] == true
-        } else {
-            permissions[Manifest.permission.READ_EXTERNAL_STORAGE] == true
-        }
-        if (audioGranted && pendingRefreshAfterPermission) {
-            pendingRefreshAfterPermission = false
-            refreshLibrary()
-        }
-    }
+    private val permissionHelper = PermissionHelper(this) { refreshLibrary() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -166,7 +147,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        checkAndRequestPermissions()
+        permissionHelper.checkAndRequestPermissions()
         initializeMediaController()
         updateViewModel.checkForUpdate()
 
@@ -278,7 +259,7 @@ class MainActivity : ComponentActivity() {
                     onPrevClick = { mediaController?.seekToPrevious() },
                     onSeek = { pos -> mediaController?.seekTo(pos) },
                     onRefreshLibrary = {
-                        checkAndRequestPermissions {
+                        permissionHelper.checkAndRequestPermissions {
                             refreshLibrary()
                         }
                     },
@@ -1033,51 +1014,6 @@ class MainActivity : ComponentActivity() {
     private fun refreshLibrary() {
         lifecycleScope.launch {
             (application as SynapseApp).repository.refreshLibrary()
-        }
-    }
-
-    private fun checkAndRequestPermissions(onGranted: (() -> Unit)? = null) {
-        val permissionsToRequest = mutableListOf<String>()
-
-        val audioPermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                permissionsToRequest.add(Manifest.permission.READ_MEDIA_AUDIO)
-                false
-            } else true
-        } else {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                permissionsToRequest.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-                false
-            } else true
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                permissionsToRequest.add(Manifest.permission.BLUETOOTH_CONNECT)
-            }
-        }
-
-        if (permissionsToRequest.isNotEmpty()) {
-            if (!audioPermissionGranted || permissionsToRequest.any { it == Manifest.permission.READ_MEDIA_AUDIO || it == Manifest.permission.READ_EXTERNAL_STORAGE }) {
-                pendingRefreshAfterPermission = true
-            }
-            permissionLauncher.launch(permissionsToRequest.toTypedArray())
-        } else {
-            onGranted?.invoke()
         }
     }
 
