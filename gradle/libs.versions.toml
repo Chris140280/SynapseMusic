@@ -8,14 +8,14 @@ espressoCore = "3.7.0"
 lifecycleRuntimeKtx = "2.11.1"
 activityCompose = "1.13.1"
 composeBom = "2026.09.00"
-media3 = "1.5.0"
+media3 = "1.11.1"
 room = "2.8.5"
 ksp = "2.3.16"
 coroutines = "1.11.0"
 coil = "2.7.0"
 navigationCompose = "2.10.2"
 materialIconsExtended = "1.7.8"
-ktor = "2.3.12"
+ktor = "3.6.3"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
